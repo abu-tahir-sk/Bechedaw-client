@@ -1,26 +1,174 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ==========================================================================
+   Bechedaw.com design system
+   Identity: deep "bazaar teal" + warm ember accent on a soft paper surface.
+   ========================================================================== */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sora), var(--font-jakarta), ui-sans-serif, sans-serif;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* Brand - deep teal green (trust / community) */
+  --color-brand-50: #eefbf6;
+  --color-brand-100: #d5f6e9;
+  --color-brand-200: #aeeed5;
+  --color-brand-300: #79dfbb;
+  --color-brand-400: #41c89e;
+  --color-brand-500: #1cae83;
+  --color-brand-600: #0f8d6b;
+  --color-brand-700: #0e7159;
+  --color-brand-800: #105a49;
+  --color-brand-900: #104a3e;
+  --color-brand-950: #052c24;
+
+  /* Ember - warm accent (price, highlights, CTAs on dark) */
+  --color-ember-50: #fff6ed;
+  --color-ember-100: #ffead1;
+  --color-ember-200: #ffd0a2;
+  --color-ember-300: #ffad69;
+  --color-ember-400: #ff8530;
+  --color-ember-500: #ff6810;
+  --color-ember-600: #f04d06;
+  --color-ember-700: #c73907;
+  --color-ember-800: #9e300e;
+  --color-ember-900: #7f2b0f;
+
+  /* Ink - near-black green tinted neutrals */
+  --color-ink-50: #f6f8f7;
+  --color-ink-100: #e9eeec;
+  --color-ink-200: #d4ddda;
+  --color-ink-300: #b0c0bb;
+  --color-ink-400: #859993;
+  --color-ink-500: #667d77;
+  --color-ink-600: #51655f;
+  --color-ink-700: #43534e;
+  --color-ink-800: #394642;
+  --color-ink-900: #2b3734;
+  --color-ink-950: #141d1b;
+
+  /* Warm paper background */
+  --color-paper: #f7f8f5;
+
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.75rem;
+
+  --shadow-card: 0 1px 2px rgba(20, 29, 27, 0.05), 0 8px 24px -16px rgba(20, 29, 27, 0.25);
+  --shadow-card-hover: 0 2px 4px rgba(20, 29, 27, 0.06), 0 20px 40px -24px rgba(14, 113, 89, 0.4);
+
+  --animate-fade-up: fade-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: -200% 0;
+    }
+    to {
+      background-position: 200% 0;
+    }
   }
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-paper);
+  color: var(--color-ink-900);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-brand-200);
+  color: var(--color-brand-950);
+}
+
+/* ------------------------------- components ------------------------------ */
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn,
+  .btn-primary,
+  .btn-accent,
+  .btn-ghost,
+  .btn-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-brand-700 text-white shadow-[0_10px_20px_-12px_rgba(14,113,89,0.9)] hover:bg-brand-800 active:translate-y-px;
+  }
+  .btn-accent {
+    @apply bg-ember-500 text-white shadow-[0_10px_20px_-12px_rgba(240,77,6,0.9)] hover:bg-ember-600 active:translate-y-px;
+  }
+  .btn-ghost {
+    @apply border border-ink-200 bg-white text-ink-800 hover:border-ink-300 hover:bg-ink-50;
+  }
+  .btn-dark {
+    @apply bg-ink-950 text-white hover:bg-ink-800;
+  }
+
+  .card {
+    @apply rounded-2xl border border-ink-100 bg-white shadow-card;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-ink-400 transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-600;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide;
+  }
+
+  .skeleton {
+    @apply rounded-lg bg-[linear-gradient(90deg,#e9eeec_25%,#f6f8f5_50%,#e9eeec_75%)] bg-[length:200%_100%] animate-shimmer;
+  }
+
+  .table-shell {
+    @apply w-full overflow-hidden rounded-2xl border border-ink-100 bg-white;
+  }
+  .table-shell table {
+    @apply w-full text-left text-sm;
+  }
+  .table-shell th {
+    @apply bg-ink-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-500;
+  }
+  .table-shell td {
+    @apply border-t border-ink-100 px-4 py-3 align-middle text-ink-800;
+  }
+  .table-shell tbody tr {
+    @apply transition hover:bg-ink-50/60;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
