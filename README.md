@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bechedaw.com — Client
 
-## Getting Started
+**The web front-end of Bechedaw.com, a role-based community buy & sell marketplace for pre-owned goods.**
 
-First, run the development server:
+This is the Next.js (App Router) application: public marketplace pages, the
+three role dashboards, checkout flow, and the BetterAuth authentication routes
+that issue the JWTs verified by the Express API.
+
+> Part of the Bechedaw.com project — see the [root README](../README.md) for
+> the full feature list and architecture.
+
+**Live URL:** _deployment pending_ — runs locally at `http://localhost:3000`
+against the API at `http://localhost:5000`.
+
+## Purpose
+
+Give buyers, sellers and admins one fast, accessible, responsive interface for
+moderated second-hand trading — with a distinctive teal + ember visual identity,
+skeleton loaders, toasts and confirmation dialogs throughout.
+
+## Key features
+
+- **Public pages**: home, browse (server-side search/filter/sort/pagination), listing detail, categories, about (with terms & privacy), contact, become-a-seller, 404 and 403.
+- **Auth**: BetterAuth with the **MongoDB adapter** and **JWT plugin** (JWKS served from `/api/auth/jwks`); sign-up route guard enforces role whitelisting and password policy; one-click test-credential buttons on `/login`.
+- **Buyer dashboard**: overview, orders + order detail (pay, deliver, cancel, review), wishlist, reviews, payments, notifications, profile.
+- **Seller dashboard**: overview with aggregation charts, listing CRUD with image upload, sales fulfilment, purchases, payout ledger, review summary, application status, profile.
+- **Admin dashboard**: overview, analytics (recharts), users, seller applications, listing moderation, orders & refunds, categories, review moderation.
+- **Checkout**: shipping form → order creation → Stripe Checkout or the simulated gateway → server-verified success/cancel pages.
+- **Bechedaw Assistant**: Gemini-powered shopping chat widget, routed through the backend (`POST /api/ai/chat`) so the API key never reaches the browser.
+
+## Test credentials
+
+| Role | Email | Password |
+| ---- | ----- | -------- |
+| Admin | `admin@bechedaw.com` | `Admin123!` |
+| Seller | `seller@bechedaw.com` | `Seller123!` |
+| Buyer | `buyer@bechedaw.com` | `Buyer123!` |
+| Pending seller | `pending@bechedaw.com` | `Seller123!` |
+
+(Seed the server database first — `cd ../server && npm run seed`.)
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # defaults: API http://localhost:5000
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## npm packages
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Runtime**: `next` 16, `react` 19, `react-dom`, `better-auth`, `mongodb` (adapter peer), `lucide-react`, `recharts`, `framer-motion`, `react-hot-toast`
+- **Tooling**: `typescript`, `tailwindcss` + `@tailwindcss/turbopack`, `eslint`, `eslint-config-next`, `@types/react`, `@types/react-dom`, `@types/node`
 
-## Learn More
+## Environment
 
-To learn more about Next.js, take a look at the following resources:
+See `.env.example`: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL`,
+`BETTER_AUTH_SECRET` (must match the server), `MONGODB_URI`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## License
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+MIT © Bechedaw Team
