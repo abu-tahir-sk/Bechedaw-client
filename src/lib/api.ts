@@ -1,0 +1,122 @@
+import { authClient } from "./auth-client";
+
+/** Base URL of the Express API server. */
+export const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+type CachedToken = { token: string; at: number };
+let cached: CachedToken | null = null;
+const TOKEN_TTL = 9 * 60 * 1000; // JWTs live 7 days; refresh every 9 minutes
+
+/** Returns a BetterAuth JWT for the Express API (cached in memory). */
+export async function getToken(force = false): Promise<string | null> {
+  if (!force && cached && Date.now() - cached.at < TOKEN_TTL) return cached.token;
+  try {
+    const { data } = await authClient.token();
+    if (data?.token) {
+      cached = { token: data.token, at: Date.now() };
+      return data.token;
+    }
+  } catch {
+    /* not signed in */
+  }
+  cached = null;
+  return null;
+}
+
+export function clearToken() {
+  cached = null;
+}
+
+export class ApiError extends Error {
+  status: number;
+  details?: unknown;
+  constructor(message: string, status: number, details?: unknown) {
+    super(message);
+    this.status = status;
+    this.details = details;
+  }
+}
+
+type ApiOptions = {
+  method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  body?: unknown;
+  /** FormData for uploads (sets no JSON content-type). */
+  formData?: FormData;
+  auth?: boolean;
+  cache?: RequestCache;
+  signal?: AbortSignal;
+};
+
+/**
+ * Universal API helper: prefixes the Express server URL, attaches the JWT for
+ * protected routes, unwraps the `{ success, data }` envelope and normalises errors.
+ */
+export async function api<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
+  const { method = "GET", body, formData, auth = true, cache, signal } = options;
+
+  const headers: Record<string, string> = {};
+  if (auth) {
+    const token = await getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+
+  let payload: BodyInit | undefined;
+  if (formData) {
+    payload = formData;
+  } else if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    payload = JSON.stringify(body);
+  }
+
+  const doFetch = () =>
+    fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: payload,
+      cache,
+      signal,
+      credentials: "include",
+    });
+
+  let res = await doFetch();
+
+  // One retry with a freshly minted token (handles expired/cleared caches).
+  if (res.status === 401 && auth) {
+    clearToken();
+    const token = await getToken(true);
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+      res = await doFetch();
+    }
+  }
+
+  let json: any = null;
+  try {
+    json = await res.json();
+  } catch {
+    /* non-JSON error body */
+  }
+
+  if (!res.ok) {
+    throw new ApiError(
+      json?.message || `Request failed (${res.status})`,
+      res.status,
+      json?.details
+    );
+  }
+
+  return (json?.data ?? json) as T;
+}
+
+/** Uploads a file to /api/uploads and returns the stored URL. */
+export async function uploadFile(file: File, multiple = false): Promise<string> {
+  const fd = new FormData();
+  fd.append(multiple ? "files" : "file", file);
+  const result = await api<{ url: string } | { url: string }[]>(
+    multiple ? "/api/uploads/multiple" : "/api/uploads",
+    { method: "POST", formData: fd }
+  );
+  if (Array.isArray(result)) return result[0]?.url ?? "";
+  return result.url;
+}
