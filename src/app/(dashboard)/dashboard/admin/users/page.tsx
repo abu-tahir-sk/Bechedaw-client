@@ -1,0 +1,255 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Ban, Search, ShieldCheck, Store, UserCheck } from "lucide-react";
+import toast from "react-hot-toast";
+import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
+import { StatusBadge, Pagination } from "@/components/ui";
+import { api } from "@/lib/api";
+import type { Paginated } from "@/lib/types";
+import { avatarUrl, formatDate } from "@/lib/utils";
+
+type AdminUser = {
+  _id: string;
+  name: string;
+  email: string;
+  role: string;
+  sellerStatus?: string | null;
+  isBanned: boolean;
+  businessName?: string;
+  createdAt: string;
+  image?: string;
+};
+
+const ROLES = ["", "user", "seller", "admin"];
+
+export default function AdminUsersPage() {
+  const [data, setData] = useState<Paginated<AdminUser> | null>(null);
+  const [role, setRole] = useState("");
+  const [banned, setBanned] = useState("");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState("");
+
+  const load = () => {
+    setLoading(true);
+    setError("");
+    const qs = new URLSearchParams({ page: String(page), limit: "15" });
+    if (role) qs.set("role", role);
+    if (banned) qs.set("banned", banned);
+    if (q.trim()) qs.set("q", q.trim());
+    api<Paginated<AdminUser>>(`/api/admin/users?${qs}`)
+      .then(setData)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
+  }, [role, banned, page]);
+
+  const act = async (id: string, action: string) => {
+    setBusyId(id);
+    try {
+      await api(`/api/admin/users/${id}`, { method: "PATCH", body: { action } });
+      toast.success(
+        action === "ban"
+          ? "Account suspended"
+          : action === "unban"
+            ? "Account restored"
+            : action === "promote"
+              ? "User promoted to approved seller"
+              : "User demoted to buyer"
+      );
+      load();
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  if (loading && !data) return <DashboardSkeleton />;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setPage(1);
+            load();
+          }}
+          className="relative flex-1 sm:max-w-xs"
+        >
+          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
+          <input
+            className="input h-10 pl-9"
+            placeholder="Search name or email…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label="Search users"
+          />
+        </form>
+        <select className="input h-10 w-40" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} aria-label="Filter by role">
+          {ROLES.map((r) => (
+            <option key={r || "all"} value={r}>
+              {r ? r[0].toUpperCase() + r.slice(1) : "All roles"}
+            </option>
+          ))}
+        </select>
+        <select className="input h-10 w-44" value={banned} onChange={(e) => { setBanned(e.target.value); setPage(1); }} aria-label="Filter by status">
+          <option value="">All accounts</option>
+          <option value="false">Active only</option>
+          <option value="true">Suspended only</option>
+        </select>
+      </div>
+
+      <Panel title="Users" description={`${data?.total ?? 0} account(s) match`}>
+        {error && <ErrorState message={error} onRetry={load} />}
+        {!error && (data?.items.length ?? 0) === 0 ? (
+          <TableEmpty label="No users match these filters." colSpan={7} />
+        ) : (
+          !error && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-ink-100">
+                    <Th>User</Th>
+                    <Th>Role</Th>
+                    <Th>Seller status</Th>
+                    <Th>Joined</Th>
+                    <Th>State</Th>
+                    <Th className="text-right">Actions</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data!.items.map((u) => (
+                    <tr key={u._id} className="border-b border-ink-50 last:border-0 hover:bg-ink-50/60">
+                      <Td>
+                        <div className="flex items-center gap-3">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={u.image || avatarUrl(u.name, u.email)}
+                            alt=""
+                            className="h-9 w-9 rounded-lg object-cover"
+                          />
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold text-ink-900">{u.name}</span>
+                            <span className="block truncate text-[11px] text-ink-400">{u.email}</span>
+                          </span>
+                        </div>
+                      </Td>
+                      <Td>
+                        <StatusBadge status={u.role} />
+                      </Td>
+                      <Td className="text-xs text-ink-600">
+                        {u.role === "seller" ? (
+                          <StatusBadge status={u.sellerStatus ?? "pending"} />
+                        ) : (
+                          "—"
+                        )}
+                      </Td>
+                      <Td className="whitespace-nowrap text-xs text-ink-500">
+                        {formatDate(u.createdAt)}
+                      </Td>
+                      <Td>
+                        <span
+                          className={`chip ${u.isBanned ? "bg-rose-100 text-rose-700" : "bg-brand-100 text-brand-800"}`}
+                        >
+                          {u.isBanned ? "Suspended" : "Active"}
+                        </span>
+                      </Td>
+                      <Td>
+                        <div className="flex justify-end gap-1.5">
+                          {u.isBanned ? (
+                            <ActionBtn
+                              title="Restore account"
+                              busy={busyId === u._id}
+                              onClick={() => act(u._id, "unban")}
+                              icon={<UserCheck size={13} />}
+                              label="Restore"
+                            />
+                          ) : (
+                            <ActionBtn
+                              title="Suspend account"
+                              busy={busyId === u._id}
+                              onClick={() => {
+                                if (confirm(`Suspend ${u.name}?`)) act(u._id, "ban");
+                              }}
+                              icon={<Ban size={13} />}
+                              label="Suspend"
+                              tone="danger"
+                            />
+                          )}
+                          {u.role === "user" && (
+                            <ActionBtn
+                              title="Promote to approved seller"
+                              busy={busyId === u._id}
+                              onClick={() => act(u._id, "promote")}
+                              icon={<Store size={13} />}
+                              label="Make seller"
+                              tone="success"
+                            />
+                          )}
+                          {u.role === "seller" && (
+                            <ActionBtn
+                              title="Demote to buyer"
+                              busy={busyId === u._id}
+                              onClick={() => {
+                                if (confirm(`Demote ${u.name} to buyer?`)) act(u._id, "demote");
+                              }}
+                              icon={<ShieldCheck size={13} />}
+                              label="Demote"
+                            />
+                          )}
+                        </div>
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        )}
+      </Panel>
+
+      {data && data.pages > 1 && <Pagination page={data.page} pages={data.pages} onPage={setPage} />}
+    </div>
+  );
+}
+
+function ActionBtn({
+  icon,
+  label,
+  onClick,
+  busy,
+  tone = "default",
+  title,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+  busy: boolean;
+  tone?: "default" | "danger" | "success";
+  title: string;
+}) {
+  const cls =
+    tone === "danger"
+      ? "border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+      : tone === "success"
+        ? "bg-brand-700 text-white hover:bg-brand-800"
+        : "border border-ink-200 bg-white text-ink-700 hover:bg-ink-50";
+  return (
+    <button
+      title={title}
+      disabled={busy}
+      onClick={onClick}
+      className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition disabled:opacity-60 ${cls}`}
+    >
+      {icon} {label}
+    </button>
+  );
+}
