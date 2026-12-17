@@ -38,7 +38,11 @@ const BENEFITS = [
   },
 ];
 
-export default function BecomeSellerPage() {
+/**
+ * Become-a-seller application flow, shared by the public `/become-seller`
+ * route and `/dashboard/user/become-seller`.
+ */
+export function BecomeSellerContent() {
   const { user, isLoading, refresh } = useAuth();
   const router = useRouter();
 

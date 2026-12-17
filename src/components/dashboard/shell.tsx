@@ -20,6 +20,7 @@ import {
   Store,
   Tag,
   Users,
+  Wallet,
   X,
   ChevronRight,
   FolderTree,
@@ -41,6 +42,7 @@ const USER_NAV: NavItem[] = [
   { href: "/dashboard/user/reviews", label: "My Reviews", icon: Star },
   { href: "/dashboard/user/payments", label: "Payments", icon: CreditCard },
   { href: "/dashboard/user/notifications", label: "Notifications", icon: Bell },
+  { href: "/dashboard/user/become-seller", label: "Become a Seller", icon: Store },
   { href: "/dashboard/user/profile", label: "Profile", icon: Settings },
 ];
 
@@ -62,6 +64,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/dashboard/admin/sellers", label: "Seller Applications", icon: BadgeCheck },
   { href: "/dashboard/admin/listings", label: "Listings", icon: Tag },
   { href: "/dashboard/admin/orders", label: "Orders", icon: Receipt },
+  { href: "/dashboard/admin/transactions", label: "Transactions", icon: Wallet },
   { href: "/dashboard/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/dashboard/admin/reviews", label: "Reviews", icon: MessageSquare },
 ];
