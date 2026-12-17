@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Ban, Search, ShieldCheck, Store, UserCheck } from "lucide-react";
+import { Ban, ClipboardList, Search, ShieldCheck, Store, UserCheck, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { StatusBadge, Pagination } from "@/components/ui";
 import { api } from "@/lib/api";
-import type { Paginated } from "@/lib/types";
-import { avatarUrl, formatDate } from "@/lib/utils";
+import type { Order, Paginated } from "@/lib/types";
+import { avatarUrl, formatBDT, formatDate, orderShortId } from "@/lib/utils";
 
 type AdminUser = {
   _id: string;
@@ -32,6 +32,22 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
+  // Spec: admin users page must expose full user details + that user's orders
+  const [detail, setDetail] = useState<AdminUser | null>(null);
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [ordersError, setOrdersError] = useState("");
+  const [ordersLoading, setOrdersLoading] = useState(false);
+
+  const openDetail = (u: AdminUser) => {
+    setDetail(u);
+    setOrders(null);
+    setOrdersError("");
+    setOrdersLoading(true);
+    api<Order[]>(`/api/admin/users/${u._id}/orders`)
+      .then(setOrders)
+      .catch((err) => setOrdersError((err as Error).message))
+      .finally(() => setOrdersLoading(false));
+  };
 
   const load = () => {
     setLoading(true);
@@ -164,6 +180,13 @@ export default function AdminUsersPage() {
                       </Td>
                       <Td>
                         <div className="flex justify-end gap-1.5">
+                          <ActionBtn
+                            title="View full details and orders"
+                            busy={false}
+                            onClick={() => openDetail(u)}
+                            icon={<ClipboardList size={13} />}
+                            label="Details"
+                          />
                           {u.isBanned ? (
                             <ActionBtn
                               title="Restore account"
@@ -217,6 +240,152 @@ export default function AdminUsersPage() {
       </Panel>
 
       {data && data.pages > 1 && <Pagination page={data.page} pages={data.pages} onPage={setPage} />}
+
+      {/* User detail + their orders (spec: admin users page must show both) */}
+      {detail && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/50 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Details for ${detail.name}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDetail(null);
+          }}
+        >
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-ink-100 bg-white shadow-2xl">
+            <div className="flex items-start justify-between gap-4 border-b border-ink-100 p-6">
+              <div className="flex items-center gap-4">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={detail.image || avatarUrl(detail.name, detail.email)}
+                  alt=""
+                  className="h-14 w-14 rounded-2xl object-cover"
+                />
+                <div className="min-w-0">
+                  <h3 className="truncate font-display text-lg font-extrabold text-ink-950">
+                    {detail.name}
+                  </h3>
+                  <p className="truncate text-sm text-ink-500">{detail.email}</p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <StatusBadge status={detail.role} />
+                    {detail.role === "seller" && (
+                      <StatusBadge status={detail.sellerStatus ?? "pending"} />
+                    )}
+                    <span
+                      className={`chip ${detail.isBanned ? "bg-rose-100 text-rose-700" : "bg-brand-100 text-brand-800"}`}
+                    >
+                      {detail.isBanned ? "Suspended" : "Active"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={() => setDetail(null)}
+                className="rounded-lg p-1.5 text-ink-400 transition hover:bg-ink-100 hover:text-ink-700"
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 border-b border-ink-100 bg-ink-50/60 p-6 sm:grid-cols-3">
+              <Meta label="User ID" value={detail._id} mono />
+              <Meta
+                label="Business name"
+                value={detail.businessName || (detail.role === "seller" ? "—" : "n/a")}
+              />
+              <Meta label="Joined" value={formatDate(detail.createdAt)} />
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto p-6">
+              <h4 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-ink-500">
+                <ClipboardList size={14} /> Order history
+                <span className="text-ink-400">({orders?.length ?? 0})</span>
+              </h4>
+
+              {ordersLoading && (
+                <div className="space-y-2">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="h-12 animate-pulse rounded-xl bg-ink-100" />
+                  ))}
+                </div>
+              )}
+
+              {!ordersLoading && ordersError && (
+                <ErrorState message={ordersError} onRetry={() => openDetail(detail)} />
+              )}
+
+              {!ordersLoading && !ordersError && orders?.length === 0 && (
+                <p className="rounded-xl border border-dashed border-ink-200 bg-ink-50/50 p-6 text-center text-sm text-ink-500">
+                  This account has not placed or fulfilled any orders yet.
+                </p>
+              )}
+
+              {!ordersLoading && !ordersError && (orders?.length ?? 0) > 0 && (
+                <ul className="space-y-2">
+                  {orders!.map((o) => (
+                    <li
+                      key={o._id}
+                      className="flex items-center gap-3 rounded-xl border border-ink-100 bg-white p-3 transition hover:bg-ink-50/60"
+                    >
+                      {o.listing?.images?.[0] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={o.listing.images[0]}
+                          alt=""
+                          className="h-11 w-11 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-ink-100 text-ink-400">
+                          <ClipboardList size={16} />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-ink-900">
+                          {o.listing?.title ?? "Deleted listing"}
+                        </p>
+                        <p className="text-[11px] text-ink-400">
+                          <span className="font-mono font-bold text-brand-700">
+                            {orderShortId(o._id)}
+                          </span>{" "}
+                          · {formatDate(o.createdAt)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-bold text-ink-900">{formatBDT(o.amount)}</p>
+                        <div className="mt-0.5 flex justify-end gap-1">
+                          <StatusBadge status={o.paymentStatus} />
+                          <StatusBadge status={o.status} />
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="flex justify-end border-t border-ink-100 p-4">
+              <button onClick={() => setDetail(null)} className="btn-ghost h-10">
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Meta({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[10px] font-bold uppercase tracking-wide text-ink-400">{label}</p>
+      <p
+        className={`truncate text-xs font-semibold text-ink-800 ${mono ? "font-mono text-[11px]" : ""}`}
+        title={value}
+      >
+        {value}
+      </p>
     </div>
   );
 }
