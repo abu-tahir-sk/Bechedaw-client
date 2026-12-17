@@ -22,9 +22,10 @@ skeleton loaders, toasts and confirmation dialogs throughout.
 
 - **Public pages**: home, browse (server-side search/filter/sort/pagination), listing detail, categories, about (with terms & privacy), contact, become-a-seller, 404 and 403.
 - **Auth**: BetterAuth with the **MongoDB adapter** and **JWT plugin** (JWKS served from `/api/auth/jwks`); sign-up route guard enforces role whitelisting and password policy; one-click test-credential buttons on `/login`.
-- **Buyer dashboard**: overview, orders + order detail (pay, deliver, cancel, review), wishlist, reviews, payments, notifications, profile.
+- **Buyer dashboard**: overview, orders + order detail (pay, deliver, cancel, review, printable receipt), wishlist, reviews, payments, notifications, profile.
 - **Seller dashboard**: overview with aggregation charts, listing CRUD with image upload, sales fulfilment, purchases, payout ledger, review summary, application status, profile.
-- **Admin dashboard**: overview, analytics (recharts), users, seller applications, listing moderation, orders & refunds, categories, review moderation.
+- **Admin dashboard**: overview, analytics (recharts), users (full details + per-user order history modal), seller applications, listing moderation, orders & refunds, transactions ledger (revenue totals, gateway/status filters), categories, review moderation.
+- **Spec routes**: `/become-seller` + `/dashboard/user/become-seller` (shared application flow), `/dashboard/seller/sales`, `/dashboard/seller/listings/create`, `/dashboard/admin/transactions`.
 - **Checkout**: shipping form → order creation → Stripe Checkout or the simulated gateway → server-verified success/cancel pages.
 - **Bechedaw Assistant**: Gemini-powered shopping chat widget, routed through the backend (`POST /api/ai/chat`) so the API key never reaches the browser.
 

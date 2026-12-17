@@ -323,15 +323,23 @@ export default function AdminUsersPage() {
 
               {!ordersLoading && !ordersError && (orders?.length ?? 0) > 0 && (
                 <ul className="space-y-2">
-                  {orders!.map((o) => (
+                  {orders!.map((o) => {
+                    // This endpoint populates `listingId` (an object), while other
+                    // order APIs expose `listing` — accept either shape.
+                    const listing =
+                      o.listing ??
+                      (typeof o.listingId === "object" && o.listingId !== null
+                        ? (o.listingId as unknown as { title?: string; images?: string[] })
+                        : null);
+                    return (
                     <li
                       key={o._id}
                       className="flex items-center gap-3 rounded-xl border border-ink-100 bg-white p-3 transition hover:bg-ink-50/60"
                     >
-                      {o.listing?.images?.[0] ? (
+                      {listing?.images?.[0] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={o.listing.images[0]}
+                          src={listing.images[0]}
                           alt=""
                           className="h-11 w-11 rounded-lg object-cover"
                         />
@@ -342,7 +350,7 @@ export default function AdminUsersPage() {
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-semibold text-ink-900">
-                          {o.listing?.title ?? "Deleted listing"}
+                          {listing?.title ?? "Deleted listing"}
                         </p>
                         <p className="text-[11px] text-ink-400">
                           <span className="font-mono font-bold text-brand-700">
@@ -359,7 +367,8 @@ export default function AdminUsersPage() {
                         </div>
                       </div>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               )}
             </div>
