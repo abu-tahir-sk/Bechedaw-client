@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { CreditCard, Lock, ShieldCheck, XCircle } from "lucide-react";
 import toast from "react-hot-toast";
@@ -13,6 +12,7 @@ import { api } from "@/lib/api";
  * amount and duplicate-payment rules before marking anything as paid.
  */
 function MockGateway() {
+  const router = useRouter();
   const sp = useSearchParams();
   const orderId = sp.get("orderId") ?? "";
   const txn = sp.get("txn") ?? "";
@@ -28,9 +28,11 @@ function MockGateway() {
         body: { orderId, success },
       });
       setDone(true);
-      window.location.href = success
-        ? `/checkout/success?orderId=${orderId}`
-        : `/checkout/cancel?orderId=${orderId}&reason=declined`;
+      router.push(
+        success
+          ? `/checkout/success?orderId=${orderId}`
+          : `/checkout/cancel?orderId=${orderId}&reason=declined`
+      );
     } catch (err) {
       toast.error((err as Error).message);
       setBusy(null);
