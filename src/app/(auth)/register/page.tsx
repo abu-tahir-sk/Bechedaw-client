@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import { Eye, EyeOff, ShoppingBag, Store, UserPlus, ArrowRight } from "lucide-react";
+import { Suspense, useRef, useState } from "react";
+import { Camera, Eye, EyeOff, ShoppingBag, Store, UserPlus, ArrowRight } from "lucide-react";
 import toast from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
+import { api, uploadFile } from "@/lib/api";
 import { useAuth } from "@/lib/session";
-import { cn } from "@/lib/utils";
+import { avatarUrl, cn } from "@/lib/utils";
 
 type RoleChoice = "user" | "seller";
 
@@ -24,8 +25,22 @@ function RegisterContent() {
   const [confirm, setConfirm] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState("");
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
+  const photoRef = useRef<HTMLInputElement>(null);
+
+  const pickPhoto = (file: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return toast.error("Please choose an image file");
+    if (file.size > 3 * 1024 * 1024) return toast.error("Photo must be under 3 MB");
+    setPhoto(file);
+    setPhotoPreview((old) => {
+      if (old) URL.revokeObjectURL(old);
+      return URL.createObjectURL(file);
+    });
+  };
 
   const passwordIssues = [
     password.length >= 6 ? null : "at least 6 characters",
@@ -53,6 +68,19 @@ function RegisterContent() {
       } as any);
       if (error) throw new Error(error.message || "Could not create your account");
       await refresh();
+
+      // Optional profile photo: upload it now that the session exists.
+      if (photo) {
+        try {
+          const url = await uploadFile(photo);
+          await api("/api/users/me", { method: "PATCH", body: { image: url } });
+        } catch {
+          toast("Account created, but the photo could not be uploaded — add it in your profile.", {
+            icon: "ℹ️",
+            duration: 5000,
+          });
+        }
+      }
 
       if (role === "seller") {
         toast.success("Account created — now tell us about your business", { duration: 5000 });
@@ -139,6 +167,38 @@ function RegisterContent() {
             placeholder="Rakib Hasan"
             autoComplete="name"
           />
+        </div>
+
+        {/* Optional profile photo */}
+        <div>
+          <span className="label">Profile photo (optional)</span>
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photoPreview || avatarUrl(name || "New user", email)}
+              alt=""
+              className="h-14 w-14 shrink-0 rounded-xl border border-ink-100 bg-ink-50 object-cover"
+            />
+            <input
+              ref={photoRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => pickPhoto(e.target.files?.[0] ?? null)}
+            />
+            <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => photoRef.current?.click()}
+                className="btn-ghost h-9 px-3"
+              >
+                <Camera size={15} /> {photo ? "Change photo" : "Upload photo"}
+              </button>
+              <p className="mt-1 truncate text-[11px] text-ink-400">
+                {photo ? photo.name : "JPG or PNG, max 3 MB — you can add it later too."}
+              </p>
+            </div>
+          </div>
         </div>
 
         <div>
