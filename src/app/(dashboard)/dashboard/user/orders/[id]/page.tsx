@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
-import { ArrowLeft, CheckCircle2, CreditCard, MapPin, Package, Star, Truck, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CreditCard, MapPin, Package, Printer, Star, Truck, XCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import { Panel, Td, Th, DashboardSkeleton, ErrorState } from "@/components/dashboard/parts";
 import { StatusBadge, Stars } from "@/components/ui";
@@ -78,14 +78,21 @@ export default function OrderDetailPage({ params }: PageProps<"/dashboard/user/o
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/dashboard/user/orders"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-500 transition hover:text-brand-700"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-500 transition hover:text-brand-700 no-print"
         >
           <ArrowLeft size={15} /> All orders
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 no-print">
           <StatusBadge status={order.status} />
           <StatusBadge status={order.paymentStatus} />
           <span className="font-mono text-xs font-bold text-ink-400">{orderShortId(order._id)}</span>
+          <button
+            onClick={() => window.print()}
+            title="Print or save this order as a PDF receipt"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-3 text-xs font-bold text-ink-700 transition hover:bg-ink-50"
+          >
+            <Printer size={13} /> Receipt
+          </button>
         </div>
       </div>
 
@@ -136,7 +143,7 @@ export default function OrderDetailPage({ params }: PageProps<"/dashboard/user/o
           </div>
         )}
 
-        <div className="mt-5 flex flex-wrap gap-2.5">
+        <div className="mt-5 flex flex-wrap gap-2.5 no-print">
           {order.canMarkDelivered && (
             <button
               disabled={busy}

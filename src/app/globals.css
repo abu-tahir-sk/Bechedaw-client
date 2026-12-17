@@ -172,3 +172,19 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Printable receipts: strip the dashboard chrome, keep the order content. */
+@media print {
+  aside,
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+}
