@@ -60,6 +60,23 @@ Scripts: `npm run dev`, `npm run build`, `npm run start`, `npm run lint`.
 See `.env.example`: `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_API_URL`,
 `BETTER_AUTH_SECRET` (must match the server), `MONGODB_URI`.
 
+## Deploying to Vercel
+
+Next.js is auto-detected — create a Vercel project with **Root Directory =
+`client`**, set the environment variables below, then `vercel --prod`
+(`npm run build` must pass first).
+
+| Name | Value |
+| ---- | ----- |
+| `NEXT_PUBLIC_APP_URL` | this app's deployed URL (BetterAuth base URL + JWT issuer/audience) |
+| `NEXT_PUBLIC_API_URL` | the deployed Express API URL |
+| `BETTER_AUTH_SECRET` | identical to the server's value |
+| `MONGODB_URI` | same cloud MongoDB as the server (Atlas M0, seeded once) |
+
+> ⚠️ The URLs must match the server's `CLIENT_URL` / `SERVER_URL` exactly, with
+> no trailing slash — they are the JWT issuer/audience and the JWKS origin, so a
+> mismatch shows up as 401s on every protected request.
+
 ## License
 
 MIT © Bechedaw Team
