@@ -130,6 +130,17 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     }
     if (user.role && !allowedRoles.includes(user.role)) {
       router.replace("/unauthorized");
+      return;
+    }
+    // Pending/rejected sellers get the application status page instead of the
+    // seller dashboard until an admin approves them.
+    if (
+      user.role === "seller" &&
+      user.sellerStatus !== "approved" &&
+      pathname.startsWith("/dashboard/seller") &&
+      !pathname.startsWith("/dashboard/seller/application")
+    ) {
+      router.replace("/dashboard/seller/application");
     }
   }, [user, isLoading, allowedRoles, pathname, router]);
 

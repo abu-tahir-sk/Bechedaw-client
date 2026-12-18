@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BadgeCheck, Check, X, ExternalLink } from "lucide-react";
+import { BadgeCheck, Ban, Check, Eye, RotateCcw, Search, X, ExternalLink } from "lucide-react";
 import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { EmptyState, StatusBadge, Pagination } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Paginated, SellerApplication } from "@/lib/types";
-import { avatarUrl, formatDate } from "@/lib/utils";
+import { avatarUrl, formatDate, formatBDT, orderShortId } from "@/lib/utils";
 
 type Tab = "applications" | "sellers";
 
@@ -16,12 +16,18 @@ export default function AdminSellersPage() {
   const [apps, setApps] = useState<{ items: SellerApplication[]; total: number; counts: Record<string, number> } | null>(null);
   const [sellers, setSellers] = useState<(Paginated<any> & { listingCount?: number }) | null>(null);
   const [status, setStatus] = useState("pending");
+  const [sellerStatus, setSellerStatus] = useState("");
+  const [sellerQ, setSellerQ] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
   const [noteFor, setNoteFor] = useState<{ id: string; decision: "approved" | "rejected" } | null>(null);
   const [note, setNote] = useState("");
+  const [detail, setDetail] = useState<any>(null);
+  const [detailData, setDetailData] = useState<any>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
 
   const load = () => {
     setLoading(true);
@@ -31,13 +37,15 @@ export default function AdminSellersPage() {
         ? api<{ items: SellerApplication[]; total: number; counts: Record<string, number> }>(
             `/api/admin/seller-applications?status=${status}`
           ).then(setApps)
-        : api<Paginated<any>>(`/api/admin/sellers?page=${page}&limit=15`).then(setSellers);
+        : api<Paginated<any>>(
+            `/api/admin/sellers?page=${page}&limit=15&sellerStatus=${sellerStatus}&q=${encodeURIComponent(sellerQ)}`
+          ).then(setSellers);
     req.catch((err) => setError(err.message)).finally(() => setLoading(false));
   };
 
   useEffect(() => {
     load();
-  }, [tab, status, page]);
+  }, [tab, status, page, sellerStatus]);
 
   const decide = async () => {
     if (!noteFor) return;
@@ -57,6 +65,36 @@ export default function AdminSellersPage() {
       );
       setNoteFor(null);
       setNote("");
+      load();
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  /** Drill-down: profile + listings + sales for one seller. */
+  const openDetail = (s: any) => {
+    setDetail(s);
+    setDetailData(null);
+    setDetailError("");
+    setDetailLoading(true);
+    api(`/api/admin/users/${s._id}`)
+      .then(setDetailData)
+      .catch((err) => setDetailError((err as Error).message))
+      .finally(() => setDetailLoading(false));
+  };
+
+  /** Suspend (ban) or restore an approved seller from this page. */
+  const toggleBan = async (s: any) => {
+    const action = s.isBanned ? "unban" : "ban";
+    const label = s.businessName || s.name;
+    if (!confirm(s.isBanned ? `Restore seller "${label}"?` : `Suspend seller "${label}"? They will lose access immediately.`))
+      return;
+    setBusyId(s._id);
+    try {
+      await api(`/api/admin/users/${s._id}`, { method: "PATCH", body: { action } });
+      toast.success(s.isBanned ? "Seller restored" : "Seller suspended");
       load();
     } catch (err) {
       toast.error((err as Error).message);
@@ -109,6 +147,42 @@ export default function AdminSellersPage() {
                 {s !== "all" && apps?.counts?.[s] ? ` (${apps.counts[s]})` : ""}
               </button>
             ))}
+          </div>
+        )}
+
+        {tab === "sellers" && (
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter sellers by status"
+              className="input h-9 w-40"
+              value={sellerStatus}
+              onChange={(e) => {
+                setSellerStatus(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">Any status</option>
+              <option value="approved">Approved</option>
+              <option value="pending">Pending</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setPage(1);
+                load();
+              }}
+              className="relative"
+            >
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
+              <input
+                className="input h-9 w-56 pl-9"
+                placeholder="Name, email or business…"
+                value={sellerQ}
+                onChange={(e) => setSellerQ(e.target.value)}
+                aria-label="Search sellers"
+              />
+            </form>
           </div>
         )}
       </div>
@@ -217,6 +291,7 @@ export default function AdminSellersPage() {
                     <Th>Orders</Th>
                     <Th>Revenue</Th>
                     <Th>Joined</Th>
+                    <Th className="text-right">Actions</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -246,6 +321,30 @@ export default function AdminSellersPage() {
                       <Td className="font-bold text-ink-900">৳{(s.revenue ?? 0).toLocaleString()}</Td>
                       <Td className="whitespace-nowrap text-xs text-ink-500">
                         {formatDate(s.createdAt)}
+                      </Td>
+                      <Td>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            title="View listings and sales"
+                            onClick={() => openDetail(s)}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2.5 text-xs font-bold text-ink-600 transition hover:bg-ink-50"
+                          >
+                            <Eye size={13} /> Details
+                          </button>
+                          <button
+                            title={s.isBanned ? "Restore seller" : "Suspend seller"}
+                            disabled={busyId === s._id}
+                            onClick={() => toggleBan(s)}
+                            className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition disabled:opacity-60 ${
+                              s.isBanned
+                                ? "border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100"
+                                : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                            }`}
+                          >
+                            {s.isBanned ? <RotateCcw size={13} /> : <Ban size={13} />}
+                            {s.isBanned ? "Restore" : "Suspend"}
+                          </button>
+                        </div>
                       </Td>
                     </tr>
                   ))}
@@ -298,6 +397,147 @@ export default function AdminSellersPage() {
                 }
               >
                 {busyId ? "Working…" : noteFor.decision === "approved" ? "Confirm approval" : "Confirm rejection"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Seller drill-down: listings + sales */}
+      {detail && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/50 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDetail(null);
+          }}
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-ink-100 bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={detail.image || avatarUrl(detail.name, detail.email)}
+                  alt=""
+                  className="h-12 w-12 rounded-xl object-cover"
+                />
+                <div className="min-w-0">
+                  <h3 className="truncate font-display text-lg font-extrabold text-ink-950">
+                    {detail.businessName || detail.name}
+                  </h3>
+                  <p className="truncate text-xs text-ink-500">
+                    {detail.email} · joined {formatDate(detail.createdAt)}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setDetail(null)}
+                aria-label="Close"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ink-200 text-ink-500 transition hover:bg-ink-50"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <StatusBadge status={detail.sellerStatus ?? "pending"} />
+              {detail.isBanned && <StatusBadge status="banned" />}
+              <span className="chip bg-ink-100 text-ink-600">
+                {detailData?.listings?.length ?? 0} listings
+              </span>
+              <span className="chip bg-ink-100 text-ink-600">
+                {detailData?.orders?.length ?? 0} orders
+              </span>
+            </div>
+
+            {detail.businessDescription && (
+              <p className="mt-3 rounded-xl bg-ink-50 p-3 text-sm leading-relaxed text-ink-600">
+                {detail.businessDescription}
+              </p>
+            )}
+
+            {detailLoading && (
+              <div className="mt-4 space-y-2">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-12 animate-pulse rounded-xl bg-ink-100" />
+                ))}
+              </div>
+            )}
+
+            {detailError && <p className="mt-4 text-sm text-rose-600">{detailError}</p>}
+
+            {!detailLoading && !detailError && detailData && (
+              <div className="mt-5 space-y-5">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wide text-ink-400">Listings</h4>
+                  {(detailData.listings ?? []).length === 0 ? (
+                    <p className="mt-2 text-sm text-ink-400">No listings yet.</p>
+                  ) : (
+                    <ul className="mt-2 space-y-2">
+                      {(detailData.listings ?? []).map((l: any) => (
+                        <li
+                          key={l._id}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-ink-100 bg-white p-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-ink-900">{l.title}</p>
+                            <p className="text-[11px] text-ink-400">
+                              {formatDate(l.createdAt)} · {l.views ?? 0} views
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <span className="text-sm font-bold text-ink-900">{formatBDT(l.price)}</span>
+                            <StatusBadge status={l.status} />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wide text-ink-400">
+                    Sales &amp; purchases
+                  </h4>
+                  {(detailData.orders ?? []).length === 0 ? (
+                    <p className="mt-2 text-sm text-ink-400">No orders yet.</p>
+                  ) : (
+                    <ul className="mt-2 space-y-2">
+                      {(detailData.orders ?? []).slice(0, 10).map((o: any) => {
+                        const listing =
+                          typeof o.listingId === "object" && o.listingId !== null ? o.listingId : null;
+                        const asBuyer = String(o.buyerId) === String(detail._id);
+                        return (
+                          <li
+                            key={o._id}
+                            className="flex items-center justify-between gap-3 rounded-xl border border-ink-100 bg-white p-3"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-ink-900">
+                                {listing?.title ?? "Deleted listing"}
+                              </p>
+                              <p className="text-[11px] text-ink-400">
+                                <span className="font-mono font-bold text-brand-700">
+                                  {orderShortId(o._id)}
+                                </span>{" "}
+                                · {asBuyer ? "bought" : "sold"} · {formatDate(o.createdAt)}
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span className="text-sm font-bold text-ink-900">{formatBDT(o.amount)}</span>
+                              <StatusBadge status={o.paymentStatus} />
+                              <StatusBadge status={o.status} />
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="mt-5 flex justify-end">
+              <button onClick={() => setDetail(null)} className="btn-ghost h-10">
+                Close
               </button>
             </div>
           </div>

@@ -56,6 +56,12 @@ export default function AdminCategoriesPage() {
   };
 
   const remove = async (c: Category) => {
+    // Deletion is blocked server-side when listings are attached — disable the
+    // action up front instead of relying on the error toast.
+    if ((c.listingCount ?? 0) > 0) {
+      toast.error(`"${c.name}" has ${c.listingCount} listing(s) attached — move or delete them first`);
+      return;
+    }
     if (!confirm(`Delete category "${c.name}"?`)) return;
     try {
       await api(`/api/admin/categories/${c._id}`, { method: "DELETE" });
@@ -158,9 +164,14 @@ export default function AdminCategoriesPage() {
                             <Pencil size={14} />
                           </button>
                           <button
-                            title="Delete"
+                            title={
+                              (c.listingCount ?? 0) > 0
+                                ? `Cannot delete — ${c.listingCount} listing(s) attached`
+                                : "Delete"
+                            }
+                            disabled={(c.listingCount ?? 0) > 0}
                             onClick={() => remove(c)}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:border-ink-200 disabled:bg-ink-50 disabled:text-ink-300"
                           >
                             <Trash2 size={14} />
                           </button>

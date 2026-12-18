@@ -117,7 +117,7 @@ export function ListingCard({ listing, saved, onToggleSaved, priority }: Props) 
               hover ? "bg-brand-700 text-white" : "bg-brand-50 text-brand-800"
             )}
           >
-            <Eye size={12} /> View
+            <Eye size={12} /> View Details
           </span>
         </div>
       </div>

@@ -38,16 +38,26 @@ type Stats = {
   recentOrders: any[];
 };
 
+type Trends = {
+  listingTrends: any[];
+  orderTrends: any[];
+  applicationTrends: any[];
+};
+
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null);
+  const [trends, setTrends] = useState<Trends | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   const load = () => {
     setLoading(true);
     setError("");
-    api<Stats>("/api/admin/stats")
-      .then(setStats)
+    Promise.all([api<Stats>("/api/admin/stats"), api<Trends>("/api/admin/trends")])
+      .then(([s, tr]) => {
+        setStats(s);
+        setTrends(tr);
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   };
@@ -99,7 +109,7 @@ export default function AdminDashboardPage() {
           value={(byStatus.approved ?? 0) + (byStatus.active ?? 0)}
           icon={Package}
           accent="brand"
-          hint={`${byStatus.rejected ?? 0} rejected`}
+          hint={`${byStatus.sold ?? 0} sold · ${byStatus.rejected ?? 0} rejected`}
         />
         <StatCard label="Avg. order value" value={formatBDT(t.paidOrders ? t.revenue / t.paidOrders : 0)} icon={TrendingUp} accent="sky" />
       </div>
@@ -113,6 +123,24 @@ export default function AdminDashboardPage() {
           <PieChartCard
             data={stats!.topCategories.map((c) => ({ name: c.name ?? "Uncategorised", value: c.count }))}
             height={220}
+          />
+        </Panel>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Monthly orders" description="Order volume over the last 12 months">
+          <TrendChart
+            data={monthlyRows(trends?.orderTrends, "count")}
+            format={(v) => String(v)}
+            height={240}
+          />
+        </Panel>
+        <Panel title="Monthly listings" description="New listings submitted per month">
+          <BarChartCard
+            data={monthlyRows(trends?.listingTrends, "count")}
+            format={(v) => String(v)}
+            color="#0e7159"
+            height={240}
           />
         </Panel>
       </div>

@@ -32,6 +32,14 @@ export default function OrderDetailPage({ params }: PageProps<"/dashboard/user/o
 
   useEffect(load, [load]);
 
+  /* Receipt: open the order with ?print=1 to print/save it as PDF */
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("print") === "1") {
+      const t = window.setTimeout(() => window.print(), 600);
+      return () => window.clearTimeout(t);
+    }
+  }, []);
+
   const act = async (fn: () => Promise<unknown>, successMsg: string) => {
     setBusy(true);
     try {
@@ -222,6 +230,7 @@ export default function OrderDetailPage({ params }: PageProps<"/dashboard/user/o
           </Panel>
 
           {/* Review */}
+          <div id="review" className="scroll-mt-24">
           <Panel
             title="Review this order"
             description={
@@ -282,6 +291,7 @@ export default function OrderDetailPage({ params }: PageProps<"/dashboard/user/o
               </p>
             )}
           </Panel>
+          </div>
         </div>
 
         {/* Summary */}

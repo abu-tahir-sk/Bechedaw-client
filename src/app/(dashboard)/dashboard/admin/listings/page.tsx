@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Eye, Star, X } from "lucide-react";
+import { Check, Eye, Star, Trash2, X } from "lucide-react";
 import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { StatusBadge, ConditionBadge, EmptyState, Pagination } from "@/components/ui";
@@ -15,10 +15,20 @@ type Row = any;
 
 const TABS = ["any", "pending", "approved", "rejected", "sold"];
 
+/* Sort keys accepted by the server's listing query parser */
+const SORTS = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "price_asc", label: "Price: low to high" },
+  { value: "price_desc", label: "Price: high to low" },
+  { value: "popular", label: "Most viewed" },
+];
+
 function ModerationContent() {
   const sp = useSearchParams();
   const [data, setData] = useState<Paginated<Row> | null>(null);
   const [status, setStatus] = useState(sp.get("status") ?? "any");
+  const [sort, setSort] = useState("newest");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -30,7 +40,7 @@ function ModerationContent() {
   const load = () => {
     setLoading(true);
     setError("");
-    const qs = new URLSearchParams({ page: String(page), limit: "15", sort: "newest" });
+    const qs = new URLSearchParams({ page: String(page), limit: "15", sort });
     if (status !== "any") qs.set("status", status);
     if (q.trim()) qs.set("q", q.trim());
     api<Paginated<Row>>(`/api/admin/listings?${qs}`)
@@ -41,7 +51,7 @@ function ModerationContent() {
 
   useEffect(() => {
     load();
-  }, [status, page]);
+  }, [status, page, sort]);
 
   const action = async (id: string, act: string, extra: Record<string, unknown> = {}) => {
     setBusyId(id);
@@ -60,6 +70,29 @@ function ModerationContent() {
       );
       setRejectFor(null);
       setReason("");
+      load();
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  /** Hide an inappropriate listing (soft) or purge a rejected one (hard). */
+  const remove = async (l: Row, hard: boolean) => {
+    const msg = hard
+      ? `Permanently delete "${l.title}"? This cannot be undone.`
+      : `Remove "${l.title}" from the marketplace? The seller will be notified.`;
+    if (!confirm(msg)) return;
+    setBusyId(l._id);
+    try {
+      if (hard) {
+        await api(`/api/admin/listings/${l._id}`, { method: "DELETE" });
+        toast.success("Listing deleted permanently");
+      } else {
+        await api(`/api/admin/listings/${l._id}`, { method: "PATCH", body: { action: "remove" } });
+        toast.success("Listing removed from the marketplace");
+      }
       load();
     } catch (err) {
       toast.error((err as Error).message);
@@ -89,22 +122,38 @@ function ModerationContent() {
             {t}
           </button>
         ))}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setPage(1);
-            load();
-          }}
-          className="ml-auto"
-        >
-          <input
-            className="input h-9 w-56"
-            placeholder="Search title or seller…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            aria-label="Search listings"
-          />
-        </form>
+        <div className="ml-auto flex items-center gap-2">
+          <select
+            aria-label="Sort listings"
+            className="input h-9 w-44"
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value);
+              setPage(1);
+            }}
+          >
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPage(1);
+              load();
+            }}
+          >
+            <input
+              className="input h-9 w-56"
+              placeholder="Search title or seller…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              aria-label="Search listings"
+            />
+          </form>
+        </div>
       </div>
 
       <Panel title="Listing moderation" description={`${data?.total ?? 0} listing(s) in this view`}>
@@ -209,6 +258,26 @@ function ModerationContent() {
                           >
                             <Star size={14} className={l.isFeatured ? "fill-ember-500" : ""} />
                           </button>
+                          {l.status !== "rejected" && (
+                            <button
+                              title="Remove from marketplace"
+                              disabled={busyId === l._id}
+                              onClick={() => remove(l, false)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 disabled:opacity-60"
+                            >
+                              <X size={14} />
+                            </button>
+                          )}
+                          {l.status === "rejected" && (
+                            <button
+                              title="Delete permanently"
+                              disabled={busyId === l._id}
+                              onClick={() => remove(l, true)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 transition hover:bg-rose-100 disabled:opacity-60"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
                         </div>
                       </Td>
                     </tr>

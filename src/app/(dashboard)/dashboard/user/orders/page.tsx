@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Package, Eye } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Package, Eye, Printer, Star, Truck } from "lucide-react";
+import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th } from "@/components/dashboard/parts";
 import { EmptyState, ErrorState, Pagination, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -17,8 +18,9 @@ export default function UserOrdersPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState("");
 
-  useEffect(() => {
+  const load = useCallback(() => {
     setLoading(true);
     setError("");
     const qs = new URLSearchParams({ page: String(page), limit: "10" });
@@ -28,6 +30,23 @@ export default function UserOrdersPage() {
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [status, page]);
+
+  useEffect(load, [load]);
+
+  /** Quick action: buyer confirms they received the item. */
+  const deliver = async (o: Order) => {
+    if (!confirm(`Confirm you received order ${orderShortId(o._id)}?`)) return;
+    setBusyId(o._id);
+    try {
+      await api(`/api/users/orders/${o._id}/deliver`, { method: "POST" });
+      toast.success("Delivery confirmed — you can now leave a review");
+      load();
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBusyId("");
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -109,12 +128,40 @@ export default function UserOrdersPage() {
                       {formatDate(o.createdAt)}
                     </Td>
                     <Td className="text-right">
-                      <Link
-                        href={`/dashboard/user/orders/${o._id}`}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2.5 text-xs font-bold text-ink-700 transition hover:bg-ink-50"
-                      >
-                        <Eye size={13} /> View
-                      </Link>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        {o.status === "shipped" && (
+                          <button
+                            disabled={busyId === o._id}
+                            onClick={() => deliver(o)}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-700 px-2.5 text-xs font-bold text-white transition hover:bg-brand-800 disabled:opacity-60"
+                          >
+                            <Truck size={13} /> Deliver
+                          </button>
+                        )}
+                        {o.paymentStatus === "paid" && (
+                          <Link
+                            href={`/dashboard/user/orders/${o._id}?print=1`}
+                            title="Download receipt"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ink-200 bg-white text-ink-600 transition hover:bg-ink-50"
+                          >
+                            <Printer size={13} />
+                          </Link>
+                        )}
+                        {o.status === "delivered" && !o.review && (
+                          <Link
+                            href={`/dashboard/user/orders/${o._id}#review`}
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ember-200 bg-ember-50 px-2.5 text-xs font-bold text-ember-700 transition hover:bg-ember-100"
+                          >
+                            <Star size={13} /> Review
+                          </Link>
+                        )}
+                        <Link
+                          href={`/dashboard/user/orders/${o._id}`}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-ink-200 bg-white px-2.5 text-xs font-bold text-ink-700 transition hover:bg-ink-50"
+                        >
+                          <Eye size={13} /> View
+                        </Link>
+                      </div>
                     </Td>
                   </tr>
                 ))}
