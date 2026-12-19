@@ -27,7 +27,7 @@ skeleton loaders, toasts and confirmation dialogs throughout.
 - **Admin dashboard**: overview, analytics (recharts), users (full details + per-user order history modal), seller applications, listing moderation, orders & refunds, transactions ledger (revenue totals, gateway/status filters), categories, review moderation.
 - **Spec routes**: `/become-seller` + `/dashboard/user/become-seller` (shared application flow), `/dashboard/seller/sales`, `/dashboard/seller/listings/create`, `/dashboard/admin/transactions`.
 - **Checkout**: shipping form → order creation → Stripe Checkout or the simulated gateway → server-verified success/cancel pages.
-- **Bechedaw Assistant**: Gemini-powered shopping chat widget, routed through the backend (`POST /api/ai/chat`) so the API key never reaches the browser.
+- **Bechedaw Assistant**: Gemini-powered shopping chat widget (server uses **`gemini-2.5-flash`** via `GEMINI_MODEL`), routed through the backend (`POST /api/ai/chat`) so the API key never reaches the browser.
 
 ## Test credentials
 
