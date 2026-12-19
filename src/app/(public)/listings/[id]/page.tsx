@@ -13,12 +13,14 @@ import {
   Calendar,
   Store,
   BadgeCheck,
+  MessageCircle,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { api, ApiError } from "@/lib/api";
 import type { ListingDetail } from "@/lib/types";
 import { ConditionBadge, EmptyState, ErrorState, Stars, StatusBadge } from "@/components/ui";
 import { ListingCard } from "@/components/listing-card";
+import { ListingChatModal } from "@/components/listing-chat-modal";
 import { useAuth } from "@/lib/session";
 import { avatarUrl, cn, formatDate, formatBDT, timeAgo } from "@/lib/utils";
 
@@ -51,6 +53,7 @@ function ListingDetailView({ params }: { params: PageProps<"/listings/[id]">["pa
   const [active, setActive] = useState(0);
   const [saved, setSaved] = useState(false);
   const [buying, setBuying] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -340,6 +343,18 @@ function ListingDetailView({ params }: { params: PageProps<"/listings/[id]">["pa
               <button onClick={toggleWishlist} className="btn-ghost h-11 w-full">
                 <Heart size={16} /> {saved ? "Saved to wishlist" : "Save for later"}
               </button>
+
+              {!isOwner && listing.seller?.id && (
+                <button
+                  onClick={() => {
+                    if (!user) return router.push(`/login?callback=/listings/${id}`);
+                    setChatOpen(true);
+                  }}
+                  className="btn-ghost h-11 w-full border-brand-200 text-brand-800 hover:bg-brand-50"
+                >
+                  <MessageCircle size={16} /> Message Seller
+                </button>
+              )}
             </div>
 
             <ul className="mt-5 space-y-2 border-t border-ink-100 pt-5 text-xs text-ink-500">
@@ -402,6 +417,15 @@ function ListingDetailView({ params }: { params: PageProps<"/listings/[id]">["pa
             ))}
           </div>
         </section>
+      )}
+      {chatOpen && listing.seller?.id && (
+        <ListingChatModal
+          listingId={listing._id}
+          listingTitle={listing.title}
+          sellerId={listing.seller.id}
+          sellerName={listing.seller.businessName || listing.seller.name}
+          onClose={() => setChatOpen(false)}
+        />
       )}
     </div>
   );

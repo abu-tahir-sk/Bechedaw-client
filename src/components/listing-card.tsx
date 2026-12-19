@@ -100,15 +100,21 @@ export function ListingCard({ listing, saved, onToggleSaved, priority }: Props) 
         <h3 className="line-clamp-2 min-h-[2.5rem] font-display text-[15px] font-bold leading-snug text-ink-950 transition group-hover:text-brand-800">
           {listing.title}
         </h3>
-        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-500">{listing.description}</p>
+        <p className="mt-1.5 line-clamp-2 flex-1 text-xs leading-relaxed text-ink-500">
+          {listing.description}
+        </p>
 
-        <div className="mt-3 flex items-center justify-between border-t border-ink-50 pt-3">
+        <div className="mt-4 flex items-center justify-between border-t border-ink-50 pt-3">
           <div>
             <p className="font-display text-lg font-extrabold leading-none text-ember-600">
               {formatBDT(listing.price)}
             </p>
-            <p className="mt-1.5 flex items-center gap-1 text-[11px] text-ink-400">
-              <MapPin size={11} /> {listing.location}
+            <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-ink-400">
+              <span className="inline-flex items-center gap-1">
+                <MapPin size={11} /> {listing.location}
+              </span>
+              <span>·</span>
+              <span>{listing.views ?? 0} views</span>
             </p>
           </div>
           <span
