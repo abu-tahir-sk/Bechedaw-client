@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   BadgeCheck,
+  Clock,
   DollarSign,
   Package,
   Plus,
@@ -11,6 +12,7 @@ import {
   Star,
   Tag,
   Truck,
+  XCircle,
 } from "lucide-react";
 import { StatCard, Panel, DashboardSkeleton, ErrorState, TableEmpty, Td, Th } from "@/components/dashboard/parts";
 import { TrendChart, PieChartCard, monthlyRows } from "@/components/dashboard/charts";
@@ -45,26 +47,74 @@ export default function SellerDashboardPage() {
   };
 
   useEffect(() => {
-    load();
-  }, []);
+    if (user?.sellerStatus === "approved") {
+      load();
+    } else if (user) {
+      setLoading(false);
+    }
+  }, [user]);
 
   if (loading) return <DashboardSkeleton />;
 
-  const pendingApproval = user?.sellerStatus !== "approved";
+  if (user && user.sellerStatus !== "approved") {
+    const isRejected = user.sellerStatus === "rejected";
+    return (
+      <div className="mx-auto max-w-2xl py-6">
+        <div className="card overflow-hidden">
+          <div
+            className={`px-6 py-8 text-center ${
+              isRejected
+                ? "bg-gradient-to-br from-rose-50 to-white"
+                : "bg-gradient-to-br from-amber-50 to-white"
+            }`}
+          >
+            <div
+              className={`mx-auto flex h-16 w-16 items-center justify-center rounded-2xl ${
+                isRejected
+                  ? "bg-rose-100 text-rose-600"
+                  : "bg-amber-100 text-amber-700"
+              }`}
+            >
+              {isRejected ? <XCircle size={30} /> : <Clock size={30} />}
+            </div>
+            <span
+              className={`chip mt-4 ${
+                isRejected
+                  ? "bg-rose-100 text-rose-700"
+                  : "bg-amber-100 text-amber-800"
+              }`}
+            >
+              {isRejected ? "Application Rejected" : "Pending Admin Approval"}
+            </span>
+            <h2 className="mt-3 font-display text-2xl font-extrabold text-ink-950">
+              {isRejected
+                ? "Your seller application was not approved"
+                : "Your seller account is under review"}
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-600">
+              {isRejected
+                ? "You can review the feedback, update your business details, and submit a new application anytime."
+                : "Our moderation team is reviewing your seller application. Once approved, you will unlock listing creation, inventory management, and sales analytics."}
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link href="/dashboard/seller/application" className="btn-primary h-10">
+                {isRejected ? "Update & Re-apply" : "View Application Status"}
+              </Link>
+              <Link href="/browse" className="btn-ghost h-10">
+                Browse Marketplace
+              </Link>
+            </div>
+          </div>
+          <div className="border-t border-ink-100 bg-ink-50/50 px-6 py-4 text-center text-xs text-ink-500">
+            While waiting, you can still browse listings, save favorites, and place orders as a buyer.
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
-      {pendingApproval && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">
-          <p className="text-sm font-medium text-amber-900">
-            <strong>Your seller account is not approved yet.</strong> Listing tools unlock once an
-            admin approves your application.
-          </p>
-          <Link href="/dashboard/seller/application" className="btn-primary h-9">
-            View application
-          </Link>
-        </div>
-      )}
 
       {error && <ErrorState message={error} onRetry={load} />}
 

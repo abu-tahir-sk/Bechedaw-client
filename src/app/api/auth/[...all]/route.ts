@@ -53,8 +53,14 @@ async function guard(req: NextRequest) {
 
     const headers = new Headers(req.headers);
     headers.delete("content-length");
+    // Rebuild a plain Request from the URL instead of wrapping NextRequest:
+    // `new Request(nextRequest, ...)` throws "Cannot read private member #state".
     return auth.handler(
-      new Request(req, { method: "POST", headers, body: JSON.stringify(safe) })
+      new Request(req.nextUrl.toString(), {
+        method: "POST",
+        headers,
+        body: JSON.stringify(safe),
+      })
     );
   }
 

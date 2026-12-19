@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Bot, Send, Sparkles, X, MessageSquare, Trash2 } from "lucide-react";
+import { Bot, Send, Sparkles, X, MessageSquare, Trash2, LogIn } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/session";
 import { cn, formatBDT } from "@/lib/utils";
@@ -33,20 +32,19 @@ export function ChatWidget() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [error, setError] = useState("");
+  const [needsAuth, setNeedsAuth] = useState(false);
   const { user } = useAuth();
-  const router = useRouter();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, loading]);
+  }, [messages, loading, needsAuth]);
 
   const send = async (text?: string) => {
     const content = (text ?? input).trim();
     if (!content || loading) return;
     if (!user) {
-      router.push("/login?callback=/browse");
+      setNeedsAuth(true);
       return;
     }
 
@@ -104,6 +102,7 @@ export function ChatWidget() {
                 setMessages([]);
                 setSuggestions([]);
                 setError("");
+                setNeedsAuth(false);
               }}
               aria-label="Clear conversation"
               className="rounded-lg p-1.5 text-brand-200 transition hover:bg-white/10 hover:text-white"
@@ -167,6 +166,22 @@ export function ChatWidget() {
             {error && (
               <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 {error}
+              </div>
+            )}
+
+            {needsAuth && !user && (
+              <div className="rounded-2xl border border-brand-200 bg-white p-3.5 text-xs text-ink-700 shadow-sm">
+                <p className="font-semibold text-ink-900">Sign in to use Bechedaw Assistant</p>
+                <p className="mt-1 text-ink-500">
+                  Log in to ask questions and get live product recommendations from our catalog.
+                </p>
+                <Link
+                  href="/login"
+                  onClick={() => setOpen(false)}
+                  className="btn-primary mt-3 h-8 w-full text-xs"
+                >
+                  <LogIn size={13} /> Sign in to continue
+                </Link>
               </div>
             )}
 

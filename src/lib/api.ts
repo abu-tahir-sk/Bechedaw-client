@@ -1,8 +1,27 @@
 import { authClient } from "./auth-client";
 
-/** Base URL of the Express API server. */
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+/**
+ * Base URL of the Express API server.
+ * When the configured URL is a local one (localhost / 127.0.0.1) and the app
+ * was opened through 127.0.0.1 or a LAN/tunnel IP, derive the API host from
+ * the page so non-localhost devices can reach the API too.
+ */
+function resolveApiUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+  if (typeof window === "undefined") return configured;
+  try {
+    const url = new URL(configured);
+    const cfgLocal = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+    if (cfgLocal) {
+      return `${url.protocol}//${window.location.hostname}:${url.port || "5000"}`;
+    }
+  } catch {
+    /* keep configured value */
+  }
+  return configured;
+}
+
+export const API_URL = resolveApiUrl();
 
 type CachedToken = { token: string; at: number };
 let cached: CachedToken | null = null;

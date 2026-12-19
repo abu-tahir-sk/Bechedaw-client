@@ -1,21 +1,30 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
+  Armchair,
   ArrowRight,
   BadgeCheck,
+  BookOpen,
   Bot,
+  Car,
   ChevronRight,
+  Dumbbell,
   Handshake,
+  Laptop,
   PackageCheck,
   Receipt,
   Search,
   ShieldCheck,
+  Shirt,
+  Smartphone,
   Sparkles,
   Star,
   Tag,
+  Tv,
   UserPlus,
   Wallet,
   MessageSquareHeart,
@@ -85,7 +94,22 @@ const fadeUp = {
   }),
 };
 
+function categoryIcon(nameOrSlug?: string) {
+  const key = (nameOrSlug ?? "").toLowerCase();
+  if (key.includes("electr") || key.includes("phone") || key.includes("mobile")) return Smartphone;
+  if (key.includes("laptop") || key.includes("comput")) return Laptop;
+  if (key.includes("furnit") || key.includes("home")) return Armchair;
+  if (key.includes("vehic") || key.includes("car") || key.includes("bike")) return Car;
+  if (key.includes("book") || key.includes("edu")) return BookOpen;
+  if (key.includes("fashion") || key.includes("cloth")) return Shirt;
+  if (key.includes("applian") || key.includes("tv")) return Tv;
+  if (key.includes("sport") || key.includes("fit")) return Dumbbell;
+  return Tag;
+}
+
 export default function HomePage() {
+  const router = useRouter();
+  const [heroQuery, setHeroQuery] = useState("");
   const [featured, setFeatured] = useState<Listing[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [testimonials, setTestimonials] = useState<any[]>([]);
@@ -155,7 +179,32 @@ export default function HomePage() {
               payments.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                router.push(`/browse${heroQuery.trim() ? `?q=${encodeURIComponent(heroQuery.trim())}` : ""}`);
+              }}
+              className="mt-7 flex max-w-xl flex-col gap-2 rounded-2xl border border-white/15 bg-white/10 p-2 backdrop-blur-md sm:flex-row sm:items-center"
+            >
+              <div className="relative flex-1">
+                <Search
+                  size={17}
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-300"
+                />
+                <input
+                  value={heroQuery}
+                  onChange={(e) => setHeroQuery(e.target.value)}
+                  placeholder="Search phones, laptops, furniture, bikes…"
+                  aria-label="Quick search marketplace"
+                  className="h-11 w-full rounded-xl bg-transparent pl-10 pr-3 text-sm text-white placeholder:text-ink-300 focus:outline-none"
+                />
+              </div>
+              <button type="submit" className="btn-primary h-11 shrink-0 px-5">
+                Search
+              </button>
+            </form>
+
+            <div className="mt-5 flex flex-wrap gap-3">
               <Link href="/become-seller" className="btn-accent h-12 px-6 text-base">
                 Start Selling <ArrowRight size={17} />
               </Link>
@@ -204,7 +253,9 @@ export default function HomePage() {
         />
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {(loading ? Array.from({ length: 8 }) : categories).map((c: any, i) => (
+          {(loading ? Array.from({ length: 8 }) : categories).map((c: any, i) => {
+            const CatIcon = categoryIcon(c?.slug || c?.name);
+            return (
             <motion.div
               key={c?._id ?? i}
               custom={i}
@@ -222,9 +273,9 @@ export default function HomePage() {
                 >
                   <div className="flex items-start justify-between">
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-700 transition group-hover:bg-brand-700 group-hover:text-white">
-                      <Tag size={18} />
+                      <CatIcon size={18} />
                     </span>
-                    <span className="text-[11px] font-bold text-ink-400">
+                    <span className="rounded-full bg-ink-50 px-2 py-0.5 text-[11px] font-bold text-ink-500">
                       {c.listingCount ?? 0} items
                     </span>
                   </div>
@@ -235,7 +286,8 @@ export default function HomePage() {
                 </Link>
               )}
             </motion.div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

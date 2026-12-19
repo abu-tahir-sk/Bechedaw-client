@@ -16,14 +16,37 @@ export function getMongoClient(): MongoClient {
   return globalForMongo._mongo;
 }
 
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+
+/** In local development the app is often opened as 127.0.0.1, a LAN IP or a tunnel IP. */
+const isLocalApp = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(APP_URL);
+
+function isLocalOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    const host = url.hostname;
+    // localhost, *.local, or a bare machine hostname (no dots)
+    if (host === "localhost" || host.endsWith(".local") || !host.includes(".")) return true;
+    // Any IPv4 literal: loopback, LAN (10/8, 172.16/12, 192.168/16),
+    // link-local (169.254/16) and Tailscale/CGNAT (100.64/10).
+    return /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+  } catch {
+    return false;
+  }
+}
+
 export const auth = betterAuth({
-  baseURL: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
+  baseURL: APP_URL,
   secret: process.env.BETTER_AUTH_SECRET ?? "bechedaw-local-dev-secret-9f2a7c1e4b8d",
   database: mongodbAdapter(getMongoClient().db()),
-  trustedOrigins: [
-    process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
-    process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000",
-  ],
+  trustedOrigins: (request) => {
+    const origins = [APP_URL, API_URL];
+    const origin = request?.headers.get("origin");
+    if (isLocalApp && origin && isLocalOrigin(origin)) origins.push(origin);
+    return origins;
+  },
   user: {
     // Keeps the collection name aligned with the Bechedaw data design (`users`).
     modelName: "users",
