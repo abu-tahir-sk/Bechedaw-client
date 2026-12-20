@@ -16,8 +16,8 @@ export function getMongoClient(): MongoClient {
   return globalForMongo._mongo;
 }
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000").replace(/\/+$/, "");
 
 /** In local development the app is often opened as 127.0.0.1, a LAN IP or a tunnel IP. */
 const isLocalApp = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(APP_URL);
