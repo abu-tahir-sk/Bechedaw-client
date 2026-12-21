@@ -321,7 +321,14 @@ function ListingDetailView({ params }: { params: PageProps<"/listings/[id]">["pa
 
             {/* Actions */}
             <div className="mt-5 space-y-2.5">
-              {listing.status === "approved" || listing.status === "active" ? (
+              {isOwner ? (
+                <div className="rounded-xl bg-brand-50 px-4 py-3 text-sm font-medium text-brand-800">
+                  This is your own listing — you can&rsquo;t buy your own item.{" "}
+                  <Link href="/dashboard/seller/listings" className="font-semibold underline">
+                    Manage listings
+                  </Link>
+                </div>
+              ) : listing.status === "approved" || listing.status === "active" ? (
                 <button onClick={buyNow} disabled={buying} className="btn-accent h-12 w-full text-base">
                   {buying ? "Preparing checkout…" : "Buy Now"}
                 </button>
