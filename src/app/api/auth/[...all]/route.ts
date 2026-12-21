@@ -55,16 +55,32 @@ async function guard(req: NextRequest) {
     headers.delete("content-length");
     // Rebuild a plain Request from the URL instead of wrapping NextRequest:
     // `new Request(nextRequest, ...)` throws "Cannot read private member #state".
-    return auth.handler(
-      new Request(req.nextUrl.toString(), {
-        method: "POST",
-        headers,
-        body: JSON.stringify(safe),
-      })
-    );
+    try {
+      return await auth.handler(
+        new Request(req.nextUrl.toString(), {
+          method: "POST",
+          headers,
+          body: JSON.stringify(safe),
+        })
+      );
+    } catch (e) {
+      console.error("BetterAuth sign-up error:", e);
+      return NextResponse.json(
+        { code: "AUTH_ERROR", message: (e as Error).message || "Authentication service error" },
+        { status: 500 }
+      );
+    }
   }
 
-  return auth.handler(req);
+  try {
+    return await auth.handler(req);
+  } catch (e) {
+    console.error("BetterAuth handler error:", e);
+    return NextResponse.json(
+      { code: "AUTH_ERROR", message: (e as Error).message || "Authentication service error" },
+      { status: 500 }
+    );
+  }
 }
 
 export const GET = guard;
