@@ -69,6 +69,7 @@ const ADMIN_NAV: NavItem[] = [
   { href: "/dashboard/admin/transactions", label: "Transactions", icon: Wallet },
   { href: "/dashboard/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/dashboard/admin/reviews", label: "Reviews", icon: MessageSquare },
+  { href: "/dashboard/admin/profile", label: "Profile", icon: Settings },
 ];
 
 const NAVS: Record<Role, NavItem[]> = {

@@ -235,11 +235,26 @@ export function Navbar() {
                           My Listings
                         </LinkItem>
                       )}
-                      <LinkItem href="/dashboard/user/orders" icon={<Package size={16} />}>
-                        My Orders
+                      <LinkItem
+                        href={
+                          user.role === "admin"
+                            ? "/dashboard/admin/orders"
+                            : user.role === "seller"
+                              ? "/dashboard/seller/purchases"
+                              : "/dashboard/user/orders"
+                        }
+                        icon={<Package size={16} />}
+                      >
+                        {user.role === "admin" ? "All Orders" : "My Orders"}
                       </LinkItem>
                       <LinkItem
-                        href={user.role === "seller" ? "/dashboard/seller/profile" : "/dashboard/user/profile"}
+                        href={
+                          user.role === "admin"
+                            ? "/dashboard/admin/profile"
+                            : user.role === "seller"
+                              ? "/dashboard/seller/profile"
+                              : "/dashboard/user/profile"
+                        }
                         icon={<Settings size={16} />}
                       >
                         Profile Settings
