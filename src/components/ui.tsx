@@ -4,18 +4,20 @@ import { cn, conditionStyles, conditionLabel, statusStyles } from "@/lib/utils";
 
 /* ------------------------------- badges ------------------------------- */
 
-export function ConditionBadge({ condition, className }: { condition: string; className?: string }) {
+export function ConditionBadge({ condition, className }: { condition?: string; className?: string }) {
+  const key = condition ?? "used";
   return (
-    <span className={cn("chip", conditionStyles[condition] ?? "bg-ink-100 text-ink-700", className)}>
-      {conditionLabel[condition] ?? condition}
+    <span className={cn("chip", conditionStyles[key] ?? "bg-ink-100 text-ink-700", className)}>
+      {conditionLabel[key] ?? key}
     </span>
   );
 }
 
-export function StatusBadge({ status, className }: { status: string; className?: string }) {
+export function StatusBadge({ status, className }: { status?: string; className?: string }) {
+  const key = status ?? "pending";
   return (
-    <span className={cn("chip", statusStyles[status] ?? "bg-ink-100 text-ink-700", className)}>
-      {status.replace(/-/g, " ")}
+    <span className={cn("chip", statusStyles[key] ?? "bg-ink-100 text-ink-700", className)}>
+      {key.replace(/-/g, " ")}
     </span>
   );
 }
