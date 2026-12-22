@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { FolderTree, Pencil, Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { FolderTree, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { EmptyState } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, uploadFile } from "@/lib/api";
 import type { Category } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
@@ -18,6 +18,23 @@ export default function AdminCategoriesPage() {
   const [form, setForm] = useState<typeof EMPTY & { _id?: string }>(EMPTY);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const handleUpload = async (file: File | null) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const url = await uploadFile(file);
+      setForm((f) => ({ ...f, image: url }));
+      toast.success("Category image uploaded");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
 
   const load = () => {
     setLoading(true);
@@ -216,14 +233,39 @@ export default function AdminCategoriesPage() {
                 />
               </div>
               <div>
-                <label className="label" htmlFor="c-img">Cover image URL</label>
-                <input
-                  id="c-img"
-                  className="input"
-                  value={form.image}
-                  onChange={(e) => setForm({ ...form, image: e.target.value })}
-                  placeholder="/images/categories/electronics.jpg"
-                />
+                <label className="label" htmlFor="c-img">Cover image</label>
+                <div className="flex items-center gap-3">
+                  {form.image && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={form.image}
+                      alt="Category preview"
+                      className="h-11 w-11 shrink-0 rounded-xl border border-ink-200 object-cover"
+                    />
+                  )}
+                  <input
+                    id="c-img"
+                    className="input flex-1"
+                    value={form.image}
+                    onChange={(e) => setForm({ ...form, image: e.target.value })}
+                    placeholder="Upload an image or paste URL"
+                  />
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleUpload(e.target.files?.[0] ?? null)}
+                  />
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={() => fileRef.current?.click()}
+                    className="btn-ghost h-10 shrink-0 px-3"
+                  >
+                    <Upload size={15} /> {uploading ? "Uploading…" : "Upload"}
+                  </button>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-3.5">
                 <div>
