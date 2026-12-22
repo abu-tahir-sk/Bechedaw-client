@@ -40,6 +40,11 @@ function BrowseContent() {
   const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") ?? "");
 
   const params = useMemo(() => Object.fromEntries(searchParams.entries()), [searchParams]);
+  const [qInput, setQInput] = useState(params.q ?? "");
+
+  useEffect(() => {
+    setQInput(params.q ?? "");
+  }, [params.q]);
 
   const buildQuery = useCallback(
     (overrides: Record<string, string | undefined> = {}) => {
@@ -53,10 +58,23 @@ function BrowseContent() {
     [params]
   );
 
-  const update = (overrides: Record<string, string | undefined>, resetPage = true) => {
-    const qs = buildQuery(resetPage ? { ...overrides, page: "1" } : overrides);
-    router.push(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
-  };
+  const update = useCallback(
+    (overrides: Record<string, string | undefined>, resetPage = true) => {
+      const qs = buildQuery(resetPage ? { ...overrides, page: "1" } : overrides);
+      router.push(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+    },
+    [buildQuery, pathname, router]
+  );
+
+  useEffect(() => {
+    const trimmed = qInput.trim();
+    const current = (params.q ?? "").trim();
+    if (trimmed === current) return;
+    const t = setTimeout(() => {
+      update({ q: trimmed || undefined });
+    }, 250);
+    return () => clearTimeout(t);
+  }, [qInput, params.q, update]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -253,8 +271,7 @@ function BrowseContent() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const value = new FormData(e.currentTarget).get("q");
-                update({ q: String(value ?? "").trim() || undefined });
+                update({ q: qInput.trim() || undefined });
               }}
               className="relative flex-1"
             >
@@ -264,7 +281,8 @@ function BrowseContent() {
               />
               <input
                 name="q"
-                defaultValue={params.q ?? ""}
+                value={qInput}
+                onChange={(e) => setQInput(e.target.value)}
                 placeholder="Search title or description…"
                 className="input pl-9"
                 aria-label="Search listings"
