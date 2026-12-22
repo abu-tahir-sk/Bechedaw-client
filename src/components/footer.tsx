@@ -167,7 +167,7 @@ export function Footer() {
           <p className="mb-3 text-sm text-ink-400">
             Get the week&apos;s best deals and new listings in your inbox. No spam, unsubscribe anytime.
           </p>
-          <form onSubmit={subscribe} className="flex gap-2">
+          <form onSubmit={subscribe} noValidate className="flex gap-2">
             <input
               type="email"
               value={email}
