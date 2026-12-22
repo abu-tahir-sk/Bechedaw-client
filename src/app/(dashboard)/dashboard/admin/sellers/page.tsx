@@ -44,8 +44,11 @@ export default function AdminSellersPage() {
   };
 
   useEffect(() => {
-    load();
-  }, [tab, status, page, sellerStatus]);
+    const t = setTimeout(() => {
+      load();
+    }, sellerQ ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [tab, status, page, sellerStatus, sellerQ]);
 
   const decide = async () => {
     if (!noteFor) return;

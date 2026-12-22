@@ -43,8 +43,11 @@ export default function AdminOrdersPage() {
   };
 
   useEffect(() => {
-    load();
-  }, [status, paymentStatus, from, to, page]);
+    const t = setTimeout(() => {
+      load();
+    }, q ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [status, paymentStatus, from, to, page, q]);
 
   const refund = async (o: Row) => {
     if (!confirm(`Refund ${formatBDT(o.amount)} for order ${orderShortId(o._id)}?`)) return;

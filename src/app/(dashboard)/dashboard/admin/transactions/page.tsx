@@ -45,8 +45,11 @@ export default function AdminTransactionsPage() {
   };
 
   useEffect(() => {
-    load();
-  }, [status, method, page]);
+    const t = setTimeout(() => {
+      load();
+    }, q ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [status, method, page, q]);
 
   const summary = (data?.summary ?? []).reduce(
     (acc, s) => ({ ...acc, [s._id]: s }),

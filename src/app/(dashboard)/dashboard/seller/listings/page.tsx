@@ -47,8 +47,11 @@ export default function SellerListingsPage() {
   };
 
   useEffect(() => {
-    load();
-  }, [status, page]);
+    const t = setTimeout(() => {
+      load();
+    }, q ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [status, page, q]);
 
   const remove = async (listing: Listing) => {
     if (!confirm(`Delete "${listing.title}"? This cannot be undone.`)) return;

@@ -63,8 +63,11 @@ export default function AdminUsersPage() {
   };
 
   useEffect(() => {
-    load();
-  }, [role, banned, page]);
+    const t = setTimeout(() => {
+      load();
+    }, q ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [role, banned, page, q]);
 
   const act = async (id: string, action: string) => {
     setBusyId(id);

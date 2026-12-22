@@ -50,8 +50,11 @@ function ModerationContent() {
   };
 
   useEffect(() => {
-    load();
-  }, [status, page, sort]);
+    const t = setTimeout(() => {
+      load();
+    }, q ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [status, page, sort, q]);
 
   const action = async (id: string, act: string, extra: Record<string, unknown> = {}) => {
     setBusyId(id);
@@ -149,7 +152,10 @@ function ModerationContent() {
               className="input h-9 w-56"
               placeholder="Search title or seller…"
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
               aria-label="Search listings"
             />
           </form>
