@@ -20,6 +20,7 @@ export function formatBDT(amount: number, compact = false): string {
 export function timeAgo(date?: string | Date | null): string {
   if (!date) return "";
   const d = typeof date === "string" ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return "";
   const diff = Date.now() - d.getTime();
   const min = Math.floor(diff / 60000);
   if (min < 1) return "just now";
@@ -35,7 +36,9 @@ export function timeAgo(date?: string | Date | null): string {
 
 export function formatDate(date?: string | Date | null): string {
   if (!date) return "—";
-  return new Date(date).toLocaleDateString("en-GB", {
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",

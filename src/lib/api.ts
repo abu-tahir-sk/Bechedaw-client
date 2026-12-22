@@ -134,7 +134,7 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
     );
   }
 
-  return (json?.data ?? json) as T;
+  return (json && typeof json === "object" && "data" in json ? json.data : json) as T;
 }
 
 /** Uploads a file to /api/uploads and returns the stored URL. */
