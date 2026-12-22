@@ -9,8 +9,8 @@ that issue the JWTs verified by the Express API.
 > Part of the Bechedaw.com project — see the [root README](../README.md) for
 > the full feature list and architecture.
 
-**Live URL:** _deployment pending_ — runs locally at `http://localhost:3000`
-against the API at `http://localhost:5000`.
+**Live URL:** https://bechedaw-flax.vercel.app/  
+**Live API:** https://bechedaw-server-beta.vercel.app/
 
 ## Purpose
 

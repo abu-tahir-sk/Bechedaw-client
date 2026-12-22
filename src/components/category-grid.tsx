@@ -46,7 +46,7 @@ function CategoryGridInner({ slug }: { slug?: string }) {
   const sort = searchParams.get("sort") ?? "newest";
 
   useEffect(() => {
-    api<Category[]>("/api/categories")
+    api<Category[]>("/api/categories", { auth: false })
       .then((list) => {
         setCategories(list);
         if (slug) setCategory(list.find((c) => c.slug === slug) ?? null);
@@ -65,7 +65,7 @@ function CategoryGridInner({ slug }: { slug?: string }) {
     if (slug && !category && categories.length > 0) return; // unknown slug → stop
     setLoading(true);
     setError("");
-    api<ListingPage>(`/api/listings?${query}`)
+    api<ListingPage>(`/api/listings?${query}`, { auth: false })
       .then(setData)
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));

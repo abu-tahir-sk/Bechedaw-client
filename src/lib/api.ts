@@ -25,22 +25,31 @@ export const API_URL = resolveApiUrl();
 
 type CachedToken = { token: string; at: number };
 let cached: CachedToken | null = null;
+let inFlightToken: Promise<string | null> | null = null;
 const TOKEN_TTL = 9 * 60 * 1000; // JWTs live 7 days; refresh every 9 minutes
 
-/** Returns a BetterAuth JWT for the Express API (cached in memory). */
+/** Returns a BetterAuth JWT for the Express API (cached in memory, deduplicated). */
 export async function getToken(force = false): Promise<string | null> {
   if (!force && cached && Date.now() - cached.at < TOKEN_TTL) return cached.token;
-  try {
-    const { data } = await authClient.token();
-    if (data?.token) {
-      cached = { token: data.token, at: Date.now() };
-      return data.token;
+  if (!force && inFlightToken) return inFlightToken;
+
+  inFlightToken = (async () => {
+    try {
+      const { data } = await authClient.token();
+      if (data?.token) {
+        cached = { token: data.token, at: Date.now() };
+        return data.token;
+      }
+    } catch {
+      /* not signed in */
     }
-  } catch {
-    /* not signed in */
-  }
-  cached = null;
-  return null;
+    cached = null;
+    return null;
+  })().finally(() => {
+    inFlightToken = null;
+  });
+
+  return inFlightToken;
 }
 
 export function clearToken() {

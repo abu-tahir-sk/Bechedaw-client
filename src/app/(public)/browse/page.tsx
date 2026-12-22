@@ -63,7 +63,7 @@ function BrowseContent() {
     setError("");
     try {
       const qs = buildQuery({ limit: "12" });
-      const res = await api<ListingPage>(`/api/listings?${qs}`);
+      const res = await api<ListingPage>(`/api/listings?${qs}`, { auth: false });
       setData(res);
     } catch (err) {
       setError((err as Error).message);
@@ -77,7 +77,7 @@ function BrowseContent() {
   }, [load]);
 
   useEffect(() => {
-    api<Category[]>("/api/categories")
+    api<Category[]>("/api/categories", { auth: false })
       .then(setCategories)
       .catch(() => setCategories([]));
   }, []);

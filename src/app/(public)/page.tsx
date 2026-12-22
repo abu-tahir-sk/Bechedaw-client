@@ -122,10 +122,10 @@ export default function HomePage() {
     setError("");
     try {
       const [f, c, t, s] = await Promise.all([
-        api<Listing[]>("/api/listings/featured"),
-        api<Category[]>("/api/categories"),
-        api<any[]>("/api/reviews/public"),
-        api<any>("/api/stats/home"),
+        api<Listing[]>("/api/listings/featured", { auth: false }),
+        api<Category[]>("/api/categories", { auth: false }),
+        api<any[]>("/api/reviews/public", { auth: false }),
+        api<any>("/api/stats/home", { auth: false }),
       ]);
       setFeatured(f);
       setCategories(c);
