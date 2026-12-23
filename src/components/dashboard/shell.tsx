@@ -26,6 +26,7 @@ import {
   FolderTree,
   BadgeCheck,
   BarChart3,
+  Lock,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { useAuth } from "@/lib/session";
@@ -187,7 +188,19 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   /* --------------------------- guard UI ---------------------------- */
   if (!requiredRole) return <>{children}</>;
 
-  if (isLoading || !user || !allowedRoles || (user.role && !allowedRoles.includes(user.role))) {
+  const pendingSellerBlocked =
+    user?.role === "seller" &&
+    user.sellerStatus !== "approved" &&
+    pathname.startsWith("/dashboard/seller") &&
+    !pathname.startsWith("/dashboard/seller/application");
+
+  if (
+    isLoading ||
+    !user ||
+    !allowedRoles ||
+    (user.role && !allowedRoles.includes(user.role)) ||
+    pendingSellerBlocked
+  ) {
     return (
       <div className="flex min-h-screen bg-paper">
         <div className="hidden w-64 border-r border-ink-100 bg-white p-5 lg:block">
