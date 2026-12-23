@@ -379,7 +379,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                             {timeAgo(n.createdAt)}
                           </p>
                         </Link>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>
