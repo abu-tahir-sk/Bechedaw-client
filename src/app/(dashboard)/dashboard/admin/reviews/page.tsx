@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { EmptyState, Stars, Pagination, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
+import { confirmToast } from "@/components/confirm-toast";
 import type { Paginated, Review } from "@/lib/types";
 import { avatarUrl, formatDate } from "@/lib/utils";
 
@@ -35,7 +36,7 @@ export default function AdminReviewsPage() {
   }, [hidden, page]);
 
   const act = async (id: string, action: "hide" | "show" | "delete") => {
-    if (action === "delete" && !confirm("Permanently delete this review?")) return;
+    if (action === "delete" && !(await confirmToast("Permanently delete this review?", "Delete"))) return;
     setBusyId(id);
     try {
       await api(`/api/admin/reviews/${id}`, { method: "PATCH", body: { action } });

@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { EmptyState } from "@/components/ui";
 import { api, uploadFile } from "@/lib/api";
+import { confirmToast } from "@/components/confirm-toast";
 import type { Category } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
 
@@ -79,7 +80,7 @@ export default function AdminCategoriesPage() {
       toast.error(`"${c.name}" has ${c.listingCount} listing(s) attached — move or delete them first`);
       return;
     }
-    if (!confirm(`Delete category "${c.name}"?`)) return;
+    if (!(await confirmToast(`Delete category "${c.name}"?`, "Delete"))) return;
     try {
       await api(`/api/admin/categories/${c._id}`, { method: "DELETE" });
       toast.success("Category deleted");

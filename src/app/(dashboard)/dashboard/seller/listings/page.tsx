@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { EmptyState, StatusBadge, ConditionBadge, Pagination } from "@/components/ui";
 import { api } from "@/lib/api";
+import { confirmToast } from "@/components/confirm-toast";
 import type { Listing } from "@/lib/types";
 import { formatDate, formatBDT } from "@/lib/utils";
 
@@ -54,7 +55,7 @@ export default function SellerListingsPage() {
   }, [status, page, q]);
 
   const remove = async (listing: Listing) => {
-    if (!confirm(`Delete "${listing.title}"? This cannot be undone.`)) return;
+    if (!(await confirmToast(`Delete "${listing.title}"? This cannot be undone.`, "Delete"))) return;
     try {
       await api(`/api/seller/listings/${listing._id}`, { method: "DELETE" });
       toast.success("Listing deleted");

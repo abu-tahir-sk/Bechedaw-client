@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { StatusBadge, EmptyState, Pagination } from "@/components/ui";
 import { api } from "@/lib/api";
+import { confirmToast } from "@/components/confirm-toast";
 import type { Paginated } from "@/lib/types";
 import { formatDate, formatBDT, orderShortId } from "@/lib/utils";
 
@@ -50,7 +51,7 @@ export default function AdminOrdersPage() {
   }, [status, paymentStatus, from, to, page, q]);
 
   const refund = async (o: Row) => {
-    if (!confirm(`Refund ${formatBDT(o.amount)} for order ${orderShortId(o._id)}?`)) return;
+    if (!(await confirmToast(`Refund ${formatBDT(o.amount)} for order ${orderShortId(o._id)}?`, "Refund"))) return;
     setBusyId(o._id);
     try {
       await api(`/api/admin/orders/${o._id}/refund`, { method: "PATCH", body: {} });

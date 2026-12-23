@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { Panel, Td, Th, DashboardSkeleton, ErrorState } from "@/components/dashboard/parts";
 import { StatusBadge, Stars } from "@/components/ui";
 import { api } from "@/lib/api";
+import { confirmToast } from "@/components/confirm-toast";
 import type { Order } from "@/lib/types";
 import { cn, formatDate, formatBDT, orderShortId } from "@/lib/utils";
 
@@ -170,8 +171,8 @@ export default function OrderDetailPage({ params }: PageProps<"/dashboard/user/o
               </Link>
               <button
                 disabled={busy}
-                onClick={() => {
-                  if (confirm("Cancel this unpaid order?")) {
+                onClick={async () => {
+                  if (await confirmToast("Cancel this unpaid order?", "Cancel order")) {
                     act(() => api(`/api/users/orders/${id}/cancel`, { method: "POST", body: {} }), "Order cancelled");
                   }
                 }}

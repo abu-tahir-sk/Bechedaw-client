@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { EmptyState, StatusBadge, Pagination } from "@/components/ui";
 import { api } from "@/lib/api";
+import { confirmToast } from "@/components/confirm-toast";
 import type { Paginated, SellerApplication } from "@/lib/types";
 import { avatarUrl, formatDate, formatBDT, orderShortId } from "@/lib/utils";
 
@@ -92,7 +93,12 @@ export default function AdminSellersPage() {
   const toggleBan = async (s: any) => {
     const action = s.isBanned ? "unban" : "ban";
     const label = s.businessName || s.name;
-    if (!confirm(s.isBanned ? `Restore seller "${label}"?` : `Suspend seller "${label}"? They will lose access immediately.`))
+    if (
+      !(await confirmToast(
+        s.isBanned ? `Restore seller "${label}"?` : `Suspend seller "${label}"? They will lose access immediately.`,
+        s.isBanned ? "Restore" : "Suspend"
+      ))
+    )
       return;
     setBusyId(s._id);
     try {

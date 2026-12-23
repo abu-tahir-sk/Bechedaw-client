@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { StatusBadge, ConditionBadge, EmptyState, Pagination } from "@/components/ui";
 import { api } from "@/lib/api";
+import { confirmToast } from "@/components/confirm-toast";
 import type { Paginated } from "@/lib/types";
 import { formatDate, formatBDT } from "@/lib/utils";
 
@@ -86,7 +87,7 @@ function ModerationContent() {
     const msg = hard
       ? `Permanently delete "${l.title}"? This cannot be undone.`
       : `Remove "${l.title}" from the marketplace? The seller will be notified.`;
-    if (!confirm(msg)) return;
+    if (!(await confirmToast(msg, hard ? "Delete" : "Remove"))) return;
     setBusyId(l._id);
     try {
       if (hard) {

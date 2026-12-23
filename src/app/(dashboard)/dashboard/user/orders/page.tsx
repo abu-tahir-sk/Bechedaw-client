@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th } from "@/components/dashboard/parts";
 import { EmptyState, ErrorState, Pagination, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
+import { confirmToast } from "@/components/confirm-toast";
 import type { Order, Paginated } from "@/lib/types";
 import { formatDate, formatBDT, orderShortId } from "@/lib/utils";
 
@@ -35,7 +36,7 @@ export default function UserOrdersPage() {
 
   /** Quick action: buyer confirms they received the item. */
   const deliver = async (o: Order) => {
-    if (!confirm(`Confirm you received order ${orderShortId(o._id)}?`)) return;
+    if (!(await confirmToast(`Confirm you received order ${orderShortId(o._id)}?`, "Confirm"))) return;
     setBusyId(o._id);
     try {
       await api(`/api/users/orders/${o._id}/deliver`, { method: "POST" });

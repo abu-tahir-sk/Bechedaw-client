@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { StatusBadge, Pagination } from "@/components/ui";
 import { api } from "@/lib/api";
+import { confirmToast } from "@/components/confirm-toast";
 import type { Order, Paginated } from "@/lib/types";
 import { avatarUrl, formatBDT, formatDate, orderShortId } from "@/lib/utils";
 
@@ -202,8 +203,8 @@ export default function AdminUsersPage() {
                             <ActionBtn
                               title="Suspend account"
                               busy={busyId === u._id}
-                              onClick={() => {
-                                if (confirm(`Suspend ${u.name}?`)) act(u._id, "ban");
+                              onClick={async () => {
+                                if (await confirmToast(`Suspend ${u.name}?`, "Suspend")) act(u._id, "ban");
                               }}
                               icon={<Ban size={13} />}
                               label="Suspend"
@@ -224,8 +225,8 @@ export default function AdminUsersPage() {
                             <ActionBtn
                               title="Demote to buyer"
                               busy={busyId === u._id}
-                              onClick={() => {
-                                if (confirm(`Demote ${u.name} to buyer?`)) act(u._id, "demote");
+                              onClick={async () => {
+                                if (await confirmToast(`Demote ${u.name} to buyer?`, "Demote")) act(u._id, "demote");
                               }}
                               icon={<ShieldCheck size={13} />}
                               label="Demote"

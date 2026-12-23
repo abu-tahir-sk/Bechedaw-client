@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { Panel, DashboardSkeleton, TableEmpty, Td, Th, ErrorState } from "@/components/dashboard/parts";
 import { EmptyState, StatusBadge, Pagination } from "@/components/ui";
 import { api } from "@/lib/api";
+import { confirmToast } from "@/components/confirm-toast";
 import type { Order, Paginated } from "@/lib/types";
 import { formatDate, formatBDT, orderShortId } from "@/lib/utils";
 
@@ -35,7 +36,7 @@ export default function SellerSalesPage() {
 
   const transition = async (id: string, next: "shipped" | "delivered" | "cancelled") => {
     const labels = { shipped: "mark as shipped", delivered: "mark as delivered", cancelled: "cancel" };
-    if (!confirm(`Really ${labels[next]}?`)) return;
+    if (!(await confirmToast(`Really ${labels[next]}?`, "Confirm"))) return;
     setBusyId(id);
     try {
       await api(`/api/seller/orders/${id}/status`, { method: "PATCH", body: { status: next } });
