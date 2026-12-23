@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { CheckCircle2, Package, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/session";
 import { formatBDT, orderShortId } from "@/lib/utils";
 
 /**
@@ -13,9 +14,12 @@ import { formatBDT, orderShortId } from "@/lib/utils";
  * arrive with only an orderId, which is already verified server-side.
  */
 function SuccessContent() {
+  const { user } = useAuth();
   const sp = useSearchParams();
   const sessionId = sp.get("session_id") ?? "";
   const orderId = sp.get("orderId") ?? "";
+  const ordersHref = user?.role === "admin" ? "/dashboard/admin/orders" : "/dashboard/user/orders";
+  const trackHref = user?.role === "admin" ? "/dashboard/admin/orders" : `/dashboard/user/orders/${orderId}`;
 
   const [state, setState] = useState<"working" | "ok" | "already" | "error">("working");
   const [message, setMessage] = useState("");
@@ -73,7 +77,7 @@ function SuccessContent() {
           <Link href={`/checkout/pay/${orderId}`} className="btn-primary">
             Try again
           </Link>
-          <Link href="/dashboard/user/orders" className="btn-ghost">
+          <Link href={ordersHref} className="btn-ghost">
             My orders
           </Link>
         </div>
@@ -98,7 +102,7 @@ function SuccessContent() {
       </div>
 
       <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <Link href={`/dashboard/user/orders/${orderId}`} className="btn-primary">
+        <Link href={trackHref} className="btn-primary">
           <Package size={16} /> Track order
         </Link>
         <Link href="/browse" className="btn-ghost">
