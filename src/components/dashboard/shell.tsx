@@ -356,10 +356,17 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                     {notifications.length === 0 ? (
                       <p className="px-4 py-8 text-center text-sm text-ink-400">Nothing yet 🎉</p>
                     ) : (
-                      notifications.slice(0, 12).map((n) => (
+                      notifications.slice(0, 12).map((n) => {
+                        const target =
+                          user.role === "admin" && n.link?.startsWith("/dashboard/user/orders")
+                            ? "/dashboard/admin/orders"
+                            : user.role === "admin" && n.link?.startsWith("/dashboard/user")
+                              ? "/dashboard/admin"
+                              : n.link || "#";
+                        return (
                         <Link
                           key={n._id}
-                          href={n.link || "#"}
+                          href={target}
                           onClick={() => setBellOpen(false)}
                           className={cn(
                             "block border-b border-ink-50 px-4 py-3 transition hover:bg-ink-50",
