@@ -137,14 +137,41 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
   return (json && typeof json === "object" && "data" in json ? json.data : json) as T;
 }
 
-/** Uploads a file to /api/uploads and returns the stored URL. */
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+const MAX_CLIENT_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+/** Uploads an image to /api/uploads after client-side validation and returns its URL. */
 export async function uploadFile(file: File, multiple = false): Promise<string> {
+  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+    throw new Error("Only JPG, PNG, WEBP, GIF, or AVIF images are allowed");
+  }
+  if (file.size <= 0) {
+    throw new Error("Selected image file is empty");
+  }
+  if (file.size > MAX_CLIENT_UPLOAD_BYTES) {
+    throw new Error(`${file.name} exceeds the 5 MB upload limit`);
+  }
+
   const fd = new FormData();
   fd.append(multiple ? "files" : "file", file);
   const result = await api<{ url: string } | { url: string }[]>(
     multiple ? "/api/uploads/multiple" : "/api/uploads",
     { method: "POST", formData: fd }
   );
-  if (Array.isArray(result)) return result[0]?.url ?? "";
-  return result.url;
+  const url = Array.isArray(result) ? result[0]?.url ?? "" : result.url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("Invalid protocol");
+    }
+    return parsed.toString();
+  } catch {
+    throw new Error("Upload succeeded but returned an invalid image URL");
+  }
 }
